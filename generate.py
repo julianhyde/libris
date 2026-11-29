@@ -26,8 +26,10 @@
 #   ./generate.py --check      Validate the records, check that
 #                              site/index.html is up to date and that
 #                              site/ holds nothing else, report files
-#                              missing from the cache, and say how many
-#                              PDFs are wanted.
+#                              missing from the cache, and count the
+#                              papers and the missing (wanted) PDFs, all
+#                              time and among those added in the last
+#                              year.
 #   ./generate.py --add JSON [--download URL]
 #                              Add a record (a JSON object), giving it
 #                              an id unless it has one, rewrite this
@@ -114,7 +116,7 @@
 #
 # The PDF lifecycle: a paper is added with its PDF, or, if the PDF
 # cannot be got at once, with "pdf": "wanted". --check, and so the
-# pre-commit hook, says how many are wanted, and --missing lists them.
+# pre-commit hook, counts them, and --missing lists them.
 # --attach or --fetch resolves one; --give-up retires it as
 # "unavailable".
 #
@@ -2924,11 +2926,15 @@ def main(args):
             if len(missing) > 5:
                 print(f'warning: ... and {len(missing) - 5} more files '
                       f'missing from site/cache/', file=sys.stderr)
-        w = wanted(records)
-        if w:
-            print(f'{len(w)} PDFs are missing; see ./generate.py --missing',
-                  file=sys.stderr)
-        print(f'OK ({len(records)} papers)')
+        year_ago = (datetime.date.today()
+                    - datetime.timedelta(days=365)).isoformat()
+        recent = [r for r in records if r['added'] > year_ago]
+        print('OK')
+        for label, recs in [('all time', records), ('last year', recent)]:
+            print(f'  {label + ":":10} {len(recs):4d} papers, '
+                  f'{len(wanted(recs)):3d} missing PDFs')
+        if wanted(records):
+            print('See ./generate.py --missing.')
     elif args == ['--format']:
         write_records(records)
     elif args == ['--missing']:
