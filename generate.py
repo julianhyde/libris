@@ -597,6 +597,15 @@ records = [
         "pdf": "wanted"
     },
     {
+        "id": "sheard1995type",
+        "year": 1995,
+        "authors": ["Sheard", "Nelson"],
+        "title": "Type Safe Abstractions Using Program Generators",
+        "externalUrl": "https://citeseerx.ist.psu.edu/document?repid=rep1&type=pdf&doi=8bf5b2a878b5c7251d08f538cd40595c812a947c",
+        "added": "2024-12-07",
+        "pdf": "wanted"
+    },
+    {
         "id": "turner1995elementary",
         "year": 1995,
         "authors": ["Turner"],
@@ -2381,15 +2390,6 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3629104.3666030",
         "journal": "DEBS",
         "added": "2024-09-13"
-    },
-    {
-        "id": "sheard2024type",
-        "year": 2024,
-        "authors": ["Sheard", "Nelson"],
-        "title": "Type Safe Abstractions Using Program Generators",
-        "externalUrl": "https://citeseerx.ist.psu.edu/document?repid=rep1&type=pdf&doi=8bf5b2a878b5c7251d08f538cd40595c812a947c",
-        "added": "2024-12-07",
-        "pdf": "wanted"
     },
     {
         "id": "shute2024pipe",
