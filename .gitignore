@@ -1,4 +1,4 @@
-# The PDFs are kept out of git; see README.md.
+# The PDFs are kept out of git; see HOWTO.md.
 /site/cache/
 *~
 *.part
