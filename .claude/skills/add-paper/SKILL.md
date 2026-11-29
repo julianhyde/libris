@@ -72,6 +72,29 @@ Work out a stable source for it:
 - **A title only**: search DBLP, then find an openly available PDF
   (arXiv, the authors' pages, the venue's open-access proceedings).
 
+**Cite the published version.** A preprint (arXiv, a technical report,
+an author's draft) is often later published in a journal or at a
+conference, sometimes under a slightly different title. Always look
+for that version before filing a preprint:
+
+- the arXiv record's `journal_ref`, `doi` and `comment` (e.g. "PLDI
+  2025");
+- Crossref (`https://api.crossref.org/works?rows=5&query.bibliographic=TITLE`),
+  DBLP and OpenAlex (`https://api.openalex.org/works?search=TITLE`),
+  matching the title and authors;
+- a web search for the title with the authors' names.
+
+If there is a published version, file that: its venue as `journal`,
+its year as `year`, and its DOI (`https://doi.org/DOI`) as
+`externalUrl`. Its PDF may still be the preprint, if that is the open
+copy; pass the arXiv PDF with `--download`. File a preprint as such
+(no `journal`) only if you found no published version, and say so to
+the user.
+
+If the paper was not published as such, but a later paper grew out of
+it (a new title, more authors, a new arXiv id), it is a different
+paper: tell the user, and offer to add the later one too, or instead.
+
 If what you find is ambiguous (several papers or versions match), ask the
 user which they mean rather than guess.
 
@@ -96,7 +119,8 @@ to add a missing PDF or venue) instead of adding a new one.
   `VLDB`, `PVLDB`, `ICDE`, `CIDR`, `PODS`, `TODS`, `POPL`, `PLDI`, `ICFP`,
   `JFP`, `TPLP`, `CACM` … Look at existing records to match. Omit it for
   an unpublished preprint.
-- `externalUrl`: the stable link from step 1.
+- `externalUrl`: the stable link from step 1: the DOI of the
+  published version if there is one, not the preprint.
 - `presentationUrl`: only if the user gave slides.
 - `added` and `pdf` are filled in by the script; don't set them.
 - `id`: see step 3a.
