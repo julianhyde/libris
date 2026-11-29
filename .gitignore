@@ -1,0 +1,5 @@
+# The PDFs are kept out of git; see HOWTO.md.
+/site/cache/
+*~
+*.part
+__pycache__/

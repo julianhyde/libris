@@ -19,10 +19,33 @@ Julian Hyde's personal library of papers: relational theory, query
 optimization, incremental and stream processing, and functional
 programming and type theory.
 
-It will be served at <http://www.hydromatic.net/libris/>.
+Served at <http://www.hydromatic.net/libris/>.
 
-This repository will hold the catalog of papers and the script that
-generates the page from it. The papers themselves will not be in git.
+The catalog lives in `generate.py`, which also generates the page,
+`site/index.html`. Each paper has a short id such as
+`codd1970relational`, and its PDF is `site/cache/<id>.pdf`. The PDFs
+are not in git.
+
+## Getting started
+
+```
+git clone <repo> libris
+cd libris
+git config core.hooksPath hooks
+```
+
+To add a paper:
+
+```
+./generate.py --add '{"year": 2022, "authors": ["Budiu", "McSherry"],
+  "title": "...", "externalUrl": "https://arxiv.org/abs/2203.16684"}'
+```
+
+It adds the paper, downloads its PDF if it can, and regenerates the
+page. Then review the diff and commit it.
+
+See [HOWTO.md](HOWTO.md) for how it all works: ids, adding papers, the
+PDF lifecycle, the commands, and serving the site.
 
 ## License
 

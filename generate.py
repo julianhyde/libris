@@ -1,0 +1,2127 @@
+#!/usr/bin/env python3
+#
+# Copyright 2017-2026 Julian Hyde
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Libris: Julian Hyde's personal library of papers.
+#
+# This file is the database. The list of records between the BEGIN
+# RECORDS and END RECORDS markers below is rewritten by this script,
+# in canonical form and sorted by year and id, whenever a paper is
+# added; keep it in that form if you edit it by hand.
+#
+# Usage (KEY is a record's id, exact title, or externalUrl):
+#   ./generate.py              Regenerate site/index.html.
+#   ./generate.py --check      Validate the records, check that
+#                              site/index.html is up to date and that
+#                              site/ holds nothing else, report files
+#                              missing from the cache, and count the
+#                              papers and the missing (wanted) PDFs, all
+#                              time and among those added in the last
+#                              year.
+#   ./generate.py --add JSON [--download URL]
+#                              Add a record (a JSON object), giving it
+#                              an id unless it has one, rewrite this
+#                              file and regenerate site/index.html.
+#                              Unless the record says "pdf":
+#                              "unavailable", first look for its PDF
+#                              (see "Finding PDFs" below), trying URL
+#                              first if given. If one is found, it goes
+#                              in site/cache/<id>.pdf; if not, the
+#                              record gets "pdf": "wanted". A failed
+#                              download never stops the paper being
+#                              added.
+#   ./generate.py --fetch KEY [URL]
+#                              Look for the PDF of record KEY, trying
+#                              URL first if given, and attach it if
+#                              found. Exits with 1 if none is found.
+#   ./generate.py --fetch-wanted
+#                              --fetch every wanted PDF.
+#   ./generate.py --attach KEY PATH
+#                              Copy the PDF at PATH to
+#                              site/cache/<id>.pdf, clear the record's
+#                              "pdf" status, and regenerate
+#                              site/index.html. Fails unless PATH is a
+#                              PDF.
+#   ./generate.py --give-up KEY [REASON]
+#                              Mark the PDF of record KEY unavailable,
+#                              so that it is no longer reported as
+#                              wanted.
+#   ./generate.py --missing    List the wanted PDFs, and
+#                              the records whose file is not in
+#                              site/cache/.
+#   ./generate.py --id JSON    Print the id that --add would suggest for
+#                              the record.
+#   ./generate.py --rename OLD NEW
+#                              Change a paper's id from OLD to NEW,
+#                              renaming its file in site/cache/. Do this
+#                              only before the id has been published:
+#                              afterwards it breaks links.
+#   ./generate.py --format     Rewrite the records in canonical form.
+#
+# Fields of a record:
+#   id               str, required. Short, unique, and never changed
+#                    once given; see "Ids" below.
+#   year             int, required. Year of publication.
+#   authors          list of str, required. Surnames, in order.
+#   title            str, required.
+#                    (No string may have leading, trailing or doubled
+#                    spaces; --add tidies them.)
+#   format           str, optional. Extension of the file in
+#                    site/cache/ if it is not "pdf", e.g. "ps.gz".
+#   externalUrl      str, optional. Where the paper came from: a DOI
+#                    link, arXiv, or the publisher's or author's page.
+#   presentationUrl  str, optional. Slides.
+#   journal          str, optional. Venue, e.g. "SIGMOD", "VLDB".
+#   added            str, required. Date added, YYYY-MM-DD.
+#   pdf              str, optional: "wanted" (the PDF is still to be
+#                    found) or "unavailable" (we have given up). Absent
+#                    means that we have the file, site/cache/<id>.pdf
+#                    (or <id>.<format>).
+#   pdfNote          str, optional, only with "pdf". Why the PDF is
+#                    missing, e.g. "ACM only; no open copy".
+#
+# Ids are in the style of BibTeX keys from Google Scholar: the first
+# author's surname, the year, and the first significant word of the
+# title, lower case, letters and digits only, e.g. codd1970relational.
+# If that is taken, the next significant word is added
+# (graefe1993volcanooptimizer); if that is taken too, a letter
+# (graefe1993volcanoa). That is only a suggestion: when the first
+# significant word says little (ceri1989you), a better word, such as the
+# name of the system or the paper's nickname, makes a better id
+# (ceri1989datalog), and --add takes an "id" if the record has one. An
+# id is fixed once it has been published, even if the author, year or
+# title is corrected, because it names the file and appears in URLs
+# (site/cache/<id>.pdf and index.html#<id>); before that, --rename can
+# change it.
+#
+# Finding PDFs: the candidates are, in order, the URL given, the arXiv
+# PDF (if externalUrl is on arXiv), the open-access copies that OpenAlex
+# and Semantic Scholar know of, and externalUrl itself. Each is
+# downloaded in turn; the first that is a PDF and whose first pages
+# contain the record's title is taken. Publishers that refuse scripts
+# (such as ACM) are simply skipped over; this script identifies itself
+# honestly and makes no attempt to get around such blocks.
+#
+# The PDF lifecycle: a paper is added with its PDF, or, if the PDF
+# cannot be got at once, with "pdf": "wanted". --check, and so the
+# pre-commit hook, counts them, and --missing lists them.
+# --attach or --fetch resolves one; --give-up retires it as
+# "unavailable".
+#
+# Only site/ is served (on marmite, by Tomcat). It holds index.html,
+# which is in git, and cache/, the PDFs, which is not. Nothing else
+# may go in site/: --check fails if it does, so that scripts and other
+# private files are never served.
+#
+import datetime
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unicodedata
+import urllib.parse
+import urllib.request
+
+# BEGIN RECORDS
+records = [
+    {
+        "id": "butz1970hilbert",
+        "year": 1970,
+        "authors": ["Butz"],
+        "title": "Alternative Algorithm for Hilbert's Space-Filling Curve",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/3316416.3316423",
+        "added": "2017-07-17"
+    },
+    {
+        "id": "codd1970relational",
+        "year": 1970,
+        "authors": ["Codd"],
+        "title": "A Relational Model of Data for Large Shared Data Banks",
+        "added": "2019-08-03"
+    },
+    {
+        "id": "milner1978polymorphism",
+        "year": 1978,
+        "authors": ["Milner"],
+        "title": "A Theory of Type Polymorphism in Programming",
+        "added": "2019-01-22"
+    },
+    {
+        "id": "codd1979extending",
+        "year": 1979,
+        "authors": ["Codd"],
+        "title": "Extending the Database Relational Model to Capture More Meaning",
+        "added": "2019-08-03"
+    },
+    {
+        "id": "klug1982equivalence",
+        "year": 1982,
+        "authors": ["Klug"],
+        "title": "Equivalence of Relational Algebra and Relational Calculus Query Languages Having Aggregate Functions",
+        "journal": "ACM",
+        "added": "2019-08-03"
+    },
+    {
+        "id": "turner1982recursion",
+        "year": 1982,
+        "authors": ["Turner"],
+        "title": "Recursion Equations as a Programming Language",
+        "externalUrl": "https://www.cs.kent.ac.uk/people/staff/dat/krc/recursion_equations.pdf",
+        "added": "2022-03-23"
+    },
+    {
+        "id": "hindley1983completeness",
+        "year": 1983,
+        "authors": ["Hindley"],
+        "title": "The Completeness Theorem for Typing Lambda-Terms",
+        "added": "2019-01-22"
+    },
+    {
+        "id": "augustsson1985compiling",
+        "year": 1985,
+        "authors": ["Augustsson"],
+        "title": "Compiling Pattern Matching",
+        "journal": "LNCS",
+        "added": "2022-03-14"
+    },
+    {
+        "id": "bancilhon1986naive",
+        "year": 1986,
+        "authors": ["Bancilhon"],
+        "title": "Naive Evaluation of Recursively Defined Relations",
+        "externalUrl": "https://doi.org/10.1007/978-1-4612-4980-1_17",
+        "journal": "On Knowledge Base Systems",
+        "added": "2021-08-07",
+        "pdf": "wanted"
+    },
+    {
+        "id": "blakeley1986efficiently",
+        "year": 1986,
+        "authors": ["Blakeley", "Larson", "Tompa"],
+        "title": "Efficiently Updating Materialized Views",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/16894.16861",
+        "journal": "SIGMOD",
+        "added": "2021-07-23"
+    },
+    {
+        "id": "agrawal1987alpha",
+        "year": 1987,
+        "authors": ["Agrawal"],
+        "title": "Alpha: An Extension to Relational Algebra to Express a Class of Recursive Queries",
+        "journal": "ICDE",
+        "added": "2017-12-15"
+    },
+    {
+        "id": "agrawal1987closure",
+        "year": 1987,
+        "authors": ["Agrawal", "Jagadish"],
+        "title": "Direct Algorithms for Computing the Transitive Closure of Database Relations",
+        "journal": "VLDB",
+        "added": "2017-12-14"
+    },
+    {
+        "id": "bird1987algorithmics",
+        "year": 1987,
+        "authors": ["Bird", "Meertens"],
+        "title": "Two Exercises Found in a Book on Algorithmics",
+        "added": "2012-04-17"
+    },
+    {
+        "id": "dayal1987nests",
+        "year": 1987,
+        "authors": ["Dayal"],
+        "title": "Of Nests and Trees: A Unified Approach to Processing Queries That Contain Nested Subqueries, Aggregates, and Quantifiers",
+        "journal": "VLDB",
+        "added": "2017-06-12"
+    },
+    {
+        "id": "ganski1987optimization",
+        "year": 1987,
+        "authors": ["Ganski", "Wong"],
+        "title": "Optimization of Nested SQL Queries Revisited",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "ozsoyoglu1987extending",
+        "year": 1987,
+        "authors": ["Ozsoyoglu", "Ozsoyoglu", "Matos"],
+        "title": "Extending Relational Algebra and Relational Calculus with Set-Valued Attributes and Aggregate Functions",
+        "journal": "TODS",
+        "added": "2019-08-03"
+    },
+    {
+        "id": "wand1987simple",
+        "year": 1987,
+        "authors": ["Wand"],
+        "title": "A Simple Algorithm and Proof for Type Inference",
+        "added": "2019-01-22"
+    },
+    {
+        "id": "ceri1989datalog",
+        "year": 1989,
+        "authors": ["Ceri", "Gottlob", "Tanca"],
+        "title": "What You Always Wanted to Know About Datalog (And Never Dared to Ask)",
+        "externalUrl": "https://www2.cs.sfu.ca/CourseCentral/721/jim/DatalogPaper.pdf",
+        "journal": "KDE",
+        "added": "2022-03-27"
+    },
+    {
+        "id": "wand1989type",
+        "year": 1989,
+        "authors": ["Wand"],
+        "title": "Type inference for record concatenation and multiple inheritance",
+        "externalUrl": "https://www.sciencedirect.com/science/article/pii/089054019190050C",
+        "journal": "Information and Computation",
+        "added": "2021-09-01"
+    },
+    {
+        "id": "ceri1990deriving",
+        "year": 1990,
+        "authors": ["Ceri", "Widom"],
+        "title": "Deriving Production Rules for Constraint Maintenance",
+        "externalUrl": "http://ilpubs.stanford.edu:8090/3/1/1990-3.pdf",
+        "journal": "VLDB",
+        "added": "2021-06-22"
+    },
+    {
+        "id": "cook1990inheritance",
+        "year": 1990,
+        "authors": ["Cook", "Hill", "Canning"],
+        "title": "Inheritance Is Not Subtyping",
+        "externalUrl": "https://www.cs.utexas.edu/~wcook/papers/InheritanceSubtyping90/CookPOPL90.pdf",
+        "journal": "POPL",
+        "added": "2021-10-28"
+    },
+    {
+        "id": "herlihy1990linearizability",
+        "year": 1990,
+        "authors": ["Herlihy", "Wing"],
+        "title": "Linearizability: A Correctness Condition for Concurrent Objects",
+        "journal": "POPL",
+        "added": "2020-11-20"
+    },
+    {
+        "id": "graefe1991volcano",
+        "year": 1991,
+        "authors": ["Graefe", "McKenna"],
+        "title": "The Volcano Optimizer Generator",
+        "added": "2017-06-06"
+    },
+    {
+        "id": "meijer1991bananas",
+        "year": 1991,
+        "authors": ["Meijer", "Fokkinga", "Paterson"],
+        "title": "Functional Programming with Bananas, Lenses, Envelopes and Barbed Wire",
+        "added": "2012-04-16"
+    },
+    {
+        "id": "peytonjones1992imperative",
+        "year": 1992,
+        "authors": ["Peyton Jones", "Wadler"],
+        "title": "Imperative functional programming",
+        "externalUrl": "https://www.microsoft.com/en-us/research/wp-content/uploads/1993/01/imperative.pdf",
+        "journal": "SIGPOPL",
+        "added": "2021-03-21"
+    },
+    {
+        "id": "terry1992continuous",
+        "year": 1992,
+        "authors": ["Terry", "Goldberg", "Nichols", "Oki"],
+        "title": "Continuous Queries over Append-Only Databases",
+        "journal": "SIGMOD",
+        "added": "2020-12-28"
+    },
+    {
+        "id": "wadler1992monads",
+        "year": 1992,
+        "authors": ["Wadler"],
+        "title": "Comprehending Monads",
+        "added": "2017-03-24"
+    },
+    {
+        "id": "agrawal1993association",
+        "year": 1993,
+        "authors": ["Agrawal", "Imielinski", "Swami"],
+        "title": "Mining Association Rules between Sets of Items in Large Databases",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "cattrall1993widening",
+        "year": 1993,
+        "authors": ["Cattrall", "Runciman"],
+        "title": "Widening the Representational Bottleneck: A Functional Implementation of Relational Programming",
+        "added": "2019-08-03"
+    },
+    {
+        "id": "graefe1993volcano",
+        "year": 1993,
+        "authors": ["Graefe", "McKenna"],
+        "title": "Volcano Optimizer Generator: Extensibility and Efficient Search",
+        "externalUrl": "https://www.cse.iitb.ac.in/infolab/Data/Courses/CS632/Papers/Volcano-graefe.pdf",
+        "added": "2013-05-16"
+    },
+    {
+        "id": "wright1993polymorphism",
+        "year": 1993,
+        "authors": ["Wright"],
+        "title": "Polymorphism for Imperative Languages without Imperative Types",
+        "format": "ps.gz",
+        "added": "2019-06-25"
+    },
+    {
+        "id": "graefe1994volcano",
+        "year": 1994,
+        "authors": ["Graefe"],
+        "title": "Volcano - An Extensible and Parallel Query Evaluation System",
+        "added": "2017-03-24"
+    },
+    {
+        "id": "johnson1994twoq",
+        "year": 1994,
+        "authors": ["Johnson", "Shasha"],
+        "title": "2Q: A Low Overhead High Performance Buffer Management Replacement Algorithm",
+        "journal": "VLDB",
+        "added": "2017-06-12"
+    },
+    {
+        "id": "mumick1994magic",
+        "year": 1994,
+        "authors": ["Mumick", "Pirahesh"],
+        "title": "Implementation of Magic-sets in a Relational Database System",
+        "journal": "SIGMOD",
+        "added": "2017-12-15"
+    },
+    {
+        "id": "chaudhuri1995views",
+        "year": 1995,
+        "authors": ["Chaudhuri", "Krishnamurthy", "Potamianos", "Shim"],
+        "title": "Optimizing Queries with Materialized Views",
+        "journal": "IEEE",
+        "added": "2013-07-09"
+    },
+    {
+        "id": "graefe1995cascades",
+        "year": 1995,
+        "authors": ["Graefe"],
+        "title": "The Cascades Framework for Query Optimization",
+        "externalUrl": "https://www.cse.iitb.ac.in/infolab/Data/Courses/CS632/Papers/Cascades-graefe.pdf",
+        "journal": "IEEE Data Engineering Bulletin",
+        "added": "2021-08-15"
+    },
+    {
+        "id": "gupta1995aggregate",
+        "year": 1995,
+        "authors": ["Gupta", "Harinarayan", "Quass"],
+        "title": "Aggregate-Query Processing in Data Warehousing Environments",
+        "journal": "VLDB",
+        "added": "2018-11-06"
+    },
+    {
+        "id": "hillebrand1995database",
+        "year": 1995,
+        "authors": ["Hillebrand", "Kanellakis", "Mairson"],
+        "title": "Database Query Languages Embedded in the Typed Lambda Calculus",
+        "externalUrl": "https://core.ac.uk/download/pdf/82207453.pdf",
+        "added": "2021-06-09"
+    },
+    {
+        "id": "turner1995elementary",
+        "year": 1995,
+        "authors": ["Turner"],
+        "title": "Elementary Strong Functional Programming",
+        "added": "2019-08-03"
+    },
+    {
+        "id": "yan1995eager",
+        "year": 1995,
+        "authors": ["Yan", "Larson"],
+        "title": "Eager Aggregation and Lazy Aggregation",
+        "journal": "VLDB",
+        "added": "2018-11-06"
+    },
+    {
+        "id": "chen1996tabled",
+        "year": 1996,
+        "authors": ["Chen", "Warren"],
+        "title": "Tabled evaluation with delaying for general logic programs",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/227595.227597",
+        "journal": "ACM",
+        "added": "2022-06-17"
+    },
+    {
+        "id": "gray1996cube",
+        "year": 1996,
+        "authors": ["Gray", "Bosworth", "Layman", "Pirahesh"],
+        "title": "Data Cube: A Relational Aggregation Operator Generalizing Group-By, Cross-Tab, and Sub-Totals",
+        "externalUrl": "https://web.stanford.edu/class/cs345d-01/rl/olap.pdf",
+        "journal": "ICDE",
+        "added": "2021-07-23"
+    },
+    {
+        "id": "seshadri1996magic",
+        "year": 1996,
+        "authors": ["Seshadri", "Hellerstein", "Pirahesh", "Leung", "Ramakrishnan", "Srivastava", "Stuckey", "Sudarshan"],
+        "title": "Cost-Based Optimizaton for Magic: Algebra and Implementation",
+        "journal": "SIGMOD",
+        "added": "2017-12-15"
+    },
+    {
+        "id": "wong1996kleisli",
+        "year": 1996,
+        "authors": ["Wong"],
+        "title": "The Kleisli/CPL Extensible Query Optimizer",
+        "externalUrl": "http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.31.8314&rep=rep1&type=pdf",
+        "added": "2017-03-24"
+    },
+    {
+        "id": "agrawal1997warehouse",
+        "year": 1997,
+        "authors": ["Agrawal", "Abbadi", "Singh", "Yurek"],
+        "title": "Efficient View Maintenance at Data Warehouses",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/253260.253355",
+        "journal": "SIGMOD",
+        "added": "2021-07-23"
+    },
+    {
+        "id": "milner1997definition",
+        "year": 1997,
+        "authors": ["Milner", "Tofte", "Harper", "MacQueen"],
+        "title": "The Definition of Standard ML",
+        "added": "2019-01-22"
+    },
+    {
+        "id": "waldo1997distributed",
+        "year": 1997,
+        "authors": ["Waldo", "Wyant", "Wollrath", "Kendall"],
+        "title": "A note on Distributed Computing",
+        "added": "2013-07-15"
+    },
+    {
+        "id": "appel1998ssa",
+        "year": 1998,
+        "authors": ["Appel"],
+        "title": "SSA is Functional Programming",
+        "journal": "SIGPLAN",
+        "added": "2019-08-03"
+    },
+    {
+        "id": "gaede1998multidimensional",
+        "year": 1998,
+        "authors": ["Gaede", "Gunther"],
+        "title": "Multidimensional Access Methods",
+        "added": "2017-12-14"
+    },
+    {
+        "id": "huhtala1998tane",
+        "year": 1998,
+        "authors": ["Huhtala", "Karkkainen", "Porkka", "Toivonen"],
+        "title": "Efficient Discovery of Functional and Approximate Dependencies Using Partitions",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "wong1998kleisli",
+        "year": 1998,
+        "authors": ["Wong"],
+        "title": "Kleisli, a Functional Query System",
+        "externalUrl": "https://www.comp.nus.edu.sg/~wongls/psZ/wls-jfp98-3.pdf",
+        "journal": "JFP",
+        "added": "2022-03-23"
+    },
+    {
+        "id": "boncz1999bottleneck",
+        "year": 1999,
+        "authors": ["Boncz", "Manegold", "Kersten"],
+        "title": "Database architecture optimized for the new bottleneck: Memory access",
+        "externalUrl": "https://ir.cwi.nl/pub/11189",
+        "journal": "VLDB",
+        "added": "2021-06-22"
+    },
+    {
+        "id": "levy1999call",
+        "year": 1999,
+        "authors": ["Levy"],
+        "title": "Call-by-Push-Value: A Subsuming Paradigm",
+        "externalUrl": "https://link.springer.com/chapter/10.1007/3-540-48959-2_17",
+        "presentationUrl": "http://www.ps.uni-saarland.de/~doczkal/Presentation1.pdf",
+        "journal": "TLCA",
+        "added": "2021-08-07"
+    },
+    {
+        "id": "agrawal2000materialized",
+        "year": 2000,
+        "authors": ["Agrawal", "Chaudhuri", "Narasayya"],
+        "title": "Automated Selection of Materialized Views and Indexes for SQL Databases",
+        "journal": "SIGMOD",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "goldstein2001views",
+        "year": 2001,
+        "authors": ["Goldstein", "Larson"],
+        "title": "Optimizing Queries using Materialized Views: A Practical, Scalable Solution",
+        "journal": "SIGMOD",
+        "added": "2017-04-01"
+    },
+    {
+        "id": "halevy2001answering",
+        "year": 2001,
+        "authors": ["Halevy"],
+        "title": "Answering queries using views: A survey",
+        "externalUrl": "http://www.cs.columbia.edu/~gravano/Qual/Papers/halevy01.pdf",
+        "journal": "VLDB",
+        "added": "2013-07-09"
+    },
+    {
+        "id": "madhavan2001cupid",
+        "year": 2001,
+        "authors": ["Madhavan", "Bernstein", "Rahm"],
+        "title": "Generic Schema Matching with Cupid",
+        "journal": "VLDB",
+        "added": "2017-04-13"
+    },
+    {
+        "id": "novelli2001functional",
+        "year": 2001,
+        "authors": ["Novelli"],
+        "title": "Functional and Embedded Dependency Inference: A Data Mining Point of View",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "chomicki2002querying",
+        "year": 2002,
+        "authors": ["Chomicki"],
+        "title": "Querying with Intrinsic Preferences",
+        "externalUrl": "https://cse.buffalo.edu/~chomicki/papers-edbt02.pdf",
+        "journal": "EDBT",
+        "added": "2020-08-03"
+    },
+    {
+        "id": "fournet2002stack",
+        "year": 2002,
+        "authors": ["Fournet", "Gordon"],
+        "title": "Stack Inspection: Theory and Variants",
+        "externalUrl": "https://www.microsoft.com/en-us/research/wp-content/uploads/2002/01/MSR-TR-2001-103.pdf",
+        "journal": "POPL",
+        "added": "2022-04-25"
+    },
+    {
+        "id": "lemire2002wavelet",
+        "year": 2002,
+        "authors": ["Lemire"],
+        "title": "Wavelet-Based Relative Prefix Sum Methods for Range Sum Queries in Data Cubes",
+        "journal": "Cascon",
+        "added": "2012-04-06"
+    },
+    {
+        "id": "peytonjones2002secrets",
+        "year": 2002,
+        "authors": ["Peyton Jones", "Marlow"],
+        "title": "Secrets of the Glasgow Haskell Compiler inliner",
+        "externalUrl": "https://www.microsoft.com/en-us/research/wp-content/uploads/2002/07/inline.pdf",
+        "journal": "JFP",
+        "added": "2021-05-18"
+    },
+    {
+        "id": "aria2003constraint",
+        "year": 2003,
+        "authors": ["Aria", "Carro", "Salazar", "Marple", "Gupta"],
+        "title": "Constraint Answer Set Programming without Grounding",
+        "externalUrl": "https://arxiv.org/pdf/1804.11162.pdf",
+        "journal": "TPLP",
+        "added": "2022-08-15"
+    },
+    {
+        "id": "fagin2003optimal",
+        "year": 2003,
+        "authors": ["Fagin", "Lotem", "Naor"],
+        "title": "Optimal Aggregation Algorithms for Middleware",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "zuzarte2003winmagic",
+        "year": 2003,
+        "authors": ["Zuzarte", "Pirahesh", "Ma", "Cheng", "Liu", "Wong"],
+        "title": "WinMagic: Subquery Elimination Using Window Aggregation",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/872757.872840",
+        "journal": "SIGMOD",
+        "added": "2017-04-20"
+    },
+    {
+        "id": "ford2004parsing",
+        "year": 2004,
+        "authors": ["Ford"],
+        "title": "Parsing Expression Grammars: A Recognition-Based Syntactic Foundation",
+        "externalUrl": "https://bford.info/pub/lang/peg.pdf",
+        "journal": "POPL",
+        "added": "2022-08-29"
+    },
+    {
+        "id": "rizvi2004access",
+        "year": 2004,
+        "authors": ["Rizvi", "Mendelzon", "Sudarshan", "Roy"],
+        "title": "Extending Query Rewriting Techniques for Fine-Grained Access Control",
+        "externalUrl": "http://avid.cs.umass.edu/courses/645/s2006/645-paper5.pdf",
+        "journal": "SIGMOD",
+        "added": "2021-05-10"
+    },
+    {
+        "id": "bruno2005automatic",
+        "year": 2005,
+        "authors": ["Bruno", "Chaudhuri"],
+        "title": "Automatic Physical Database Tuning: A Relaxation-based Approach",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "maier2005semantics",
+        "year": 2005,
+        "authors": ["Maier", "Li", "Tucker", "Tufte", "Papadimos"],
+        "title": "Semantics of Data Streams and Operators",
+        "added": "2018-11-06"
+    },
+    {
+        "id": "neumann2005dag",
+        "year": 2005,
+        "authors": ["Neumann"],
+        "title": "Efficient Generation and Execution of DAG-Structured Query Graphs",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "pottier2005ml",
+        "year": 2005,
+        "authors": ["Pottier"],
+        "title": "A modern eye on ML type inference - Old techniques and recent developments",
+        "journal": "APPSEM",
+        "added": "2019-01-22"
+    },
+    {
+        "id": "arasu2006cql",
+        "year": 2006,
+        "authors": ["Arasu", "Babu", "Widom"],
+        "title": "The CQL continuous query language: semantic foundations and query execution",
+        "journal": "VLDB",
+        "added": "2020-12-28"
+    },
+    {
+        "id": "cohen2006aggregates",
+        "year": 2006,
+        "authors": ["Cohen"],
+        "title": "User-Defined Aggregate Functions: Bridging Theory and Practice",
+        "journal": "SIGMOD",
+        "added": "2018-11-06"
+    },
+    {
+        "id": "srivastava2006isomer",
+        "year": 2006,
+        "authors": ["Srivastava", "Haas", "Markl", "Megiddo", "Kutsch", "Tran"],
+        "title": "ISOMER: Consistent Histogram Construction Using Query Feedback",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "coutts2007stream",
+        "year": 2007,
+        "authors": ["Coutts", "Leschinskiy", "Stewart"],
+        "title": "Stream Fusion: From Lists to Streams to Nothing at All",
+        "externalUrl": "https://www.cs.tufts.edu/~nr/cs257/archive/duncan-coutts/stream-fusion.pdf",
+        "journal": "ICFP",
+        "added": "2021-09-20"
+    },
+    {
+        "id": "flajolet2007hyperloglog",
+        "year": 2007,
+        "authors": ["Flajolet", "Fusy", "Gandouet", "Meunier"],
+        "title": "HyperLogLog: The analysis of a near-optimal cardinality estimation algorithm",
+        "journal": "AofA",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "haas2007beauty",
+        "year": 2007,
+        "authors": ["Haas"],
+        "title": "Beauty and the Beast: The Theory and Practice of Information Integration",
+        "externalUrl": "http://www.dit.unitn.it/~p2p/RelatedWork/Matching/ICDT_Haas.pdf",
+        "journal": "ICDT",
+        "added": "2021-01-19"
+    },
+    {
+        "id": "jacox2007spatial",
+        "year": 2007,
+        "authors": ["Jacox", "Samet"],
+        "title": "Spatial Join Techniques",
+        "journal": "TODS",
+        "added": "2017-12-14"
+    },
+    {
+        "id": "mycroft2007programming",
+        "year": 2007,
+        "authors": ["Mycroft"],
+        "title": "Programming Language Design and Analysis motivated by Hardware Evolution",
+        "journal": "SAS",
+        "added": "2012-04-23"
+    },
+    {
+        "id": "peytonjones2007comprehensive",
+        "year": 2007,
+        "authors": ["Peyton Jones", "Wadler"],
+        "title": "Comprehensive comprehensions",
+        "externalUrl": "https://www.microsoft.com/en-us/research/wp-content/uploads/2007/09/list-comp.pdf",
+        "journal": "Haskell",
+        "added": "2021-02-02"
+    },
+    {
+        "id": "romero2007olap",
+        "year": 2007,
+        "authors": ["Romero", "Abelló"],
+        "title": "On the Need of a Reference Algebra for OLAP",
+        "externalUrl": "https://www.cs.upc.edu/~aabello/publications/07.algebras.pdf",
+        "journal": "DaWaK",
+        "added": "2020-08-03"
+    },
+    {
+        "id": "fan2008conditional",
+        "year": 2008,
+        "authors": ["Fan", "Geerts", "Jia", "Kementsietsidis"],
+        "title": "Conditional Functional Dependencies for Capturing Data Inconsistencies",
+        "journal": "TODS",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "jain2008streaming",
+        "year": 2008,
+        "authors": ["Jain", "Mishra", "Srinivasan", "Gehrke", "Widom", "Balakrishnan", "Cetintemel", "Cherniak", "Tibbetts", "Zdonik"],
+        "title": "Towards a Streaming SQL Standard",
+        "externalUrl": "http://cs.brown.edu/~ugur/streamsql.pdf",
+        "journal": "VLDB",
+        "added": "2021-07-23"
+    },
+    {
+        "id": "olston2008pig",
+        "year": 2008,
+        "authors": ["Olston", "Reed", "Srivastava", "Kumar", "Tomkins"],
+        "title": "Pig Latin: A Not-So-Foreign Language for Data Processing",
+        "presentationUrl": "2008-sigmod-pig-latin.ppt",
+        "journal": "SIGMOD",
+        "added": "2019-08-03"
+    },
+    {
+        "id": "alvaro2009dedalus",
+        "year": 2009,
+        "authors": ["Alvaro", "Marczak", "Conway", "Hellerstein", "Maier", "Sears"],
+        "title": "Dedalus: Datalog in Time and Space",
+        "externalUrl": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2009/EECS-2009-173.pdf",
+        "added": "2020-08-04"
+    },
+    {
+        "id": "chaudhuri2009query",
+        "year": 2009,
+        "authors": ["Chaudhuri"],
+        "title": "Query Optimizers: Time to Rethink the Contract?",
+        "journal": "SIGMOD",
+        "added": "2020-08-03"
+    },
+    {
+        "id": "cohen2009mad",
+        "year": 2009,
+        "authors": ["Cohen", "Dolan", "Dunlap", "Hellerstein", "Welton"],
+        "title": "MAD Skills: New Analysis Practices for Big Data",
+        "journal": "VLDB",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "hoder2009comparing",
+        "year": 2009,
+        "authors": ["Hoder", "Voronkov"],
+        "title": "Comparing Unification Algorithms in First-Order Theorem Proving",
+        "externalUrl": "http://www.cs.man.ac.uk/~hoderk/ubench/unification_full.pdf",
+        "presentationUrl": "http://www.cs.man.ac.uk/~hoderk/ubench/presentation.pdf",
+        "journal": "KI",
+        "added": "2020-05-08"
+    },
+    {
+        "id": "kim2009sort",
+        "year": 2009,
+        "authors": ["Kim", "Sedlar", "Chhugani", "Kaldewey", "Nguyen", "Di Blas", "Lee", "Satish", "Dubey"],
+        "title": "Sort vs. Hash Revisited: Fast Join Implementation on Modern Multi-Core CPUs",
+        "journal": "VLDB",
+        "added": "2017-03-24"
+    },
+    {
+        "id": "botan2010secret",
+        "year": 2010,
+        "authors": ["Botan", "Derakhshan", "Dindar", "Haas", "Miller", "Tatbul"],
+        "title": "SECRET: A Model for Analysis of the Execution Semantics of Stream Processing Systems",
+        "externalUrl": "https://www.researchgate.net/publication/220538262_SECRET_A_Model_for_Analysis_of_the_Execution_Semantics_of_Stream_Processing_Systems",
+        "journal": "VLDB",
+        "added": "2021-08-18"
+    },
+    {
+        "id": "garcia2010scalaql",
+        "year": 2010,
+        "authors": ["Garcia", "Izmaylova", "Schupp"],
+        "title": "Extending Scala with Database Query Capability",
+        "journal": "JOT",
+        "added": "2017-03-24"
+    },
+    {
+        "id": "graefe2010selftuning",
+        "year": 2010,
+        "authors": ["Graefe", "Kuno"],
+        "title": "Self-selecting, self-tuning, incrementally optimized indexes",
+        "added": "2017-03-24"
+    },
+    {
+        "id": "melnik2010dremel",
+        "year": 2010,
+        "authors": ["Melnik", "Gubarev", "Long", "Romer", "Shivakumar", "Tolton", "Vassilakis"],
+        "title": "Dremel: Interactive Analysis of Web-Scale Datasets",
+        "journal": "VLDB",
+        "added": "2012-09-18"
+    },
+    {
+        "id": "ogc2010simplefeatures",
+        "year": 2010,
+        "authors": ["Open Geospatial Consortium", "Herring"],
+        "title": "OpenGIS Implementation Standard for Geographic Information - Simple feature access - Part 2: SQL Option",
+        "added": "2017-06-27"
+    },
+    {
+        "id": "peng2010percolator",
+        "year": 2010,
+        "authors": ["Peng", "Dabek"],
+        "title": "Large-scale Incremental Processing Using Distributed Transactions and Notifications",
+        "journal": "USENIX",
+        "added": "2017-06-06"
+    },
+    {
+        "id": "re2010cardinality",
+        "year": 2010,
+        "authors": ["Ré", "Suciu"],
+        "title": "Understanding Cardinality Estimation using Entropy Maximization",
+        "journal": "PODS",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "tarkoma2010bloom",
+        "year": 2010,
+        "authors": ["Tarkoma", "Rothenberg", "Lagerspetz"],
+        "title": "Theory and Practice of Bloom Filters in Distributed Systems",
+        "journal": "CIEEE",
+        "added": "2012-07-20"
+    },
+    {
+        "id": "alvaro2011bloom",
+        "year": 2011,
+        "authors": ["Alvaro", "Conway", "Hellerstein", "Marczak"],
+        "title": "Consistency Analysis in Bloom: a CALM and Collected Approach",
+        "externalUrl": "https://dsf.berkeley.edu/papers/cidr11-bloom.pdf",
+        "journal": "CIDR",
+        "added": "2020-08-04"
+    },
+    {
+        "id": "graefe2011join",
+        "year": 2011,
+        "authors": ["Graefe"],
+        "title": "New algorithms for join and grouping operations",
+        "added": "2017-03-24"
+    },
+    {
+        "id": "iso2011sql",
+        "year": 2011,
+        "authors": ["ISO"],
+        "title": "SQL",
+        "externalUrl": "https://drive.google.com/file/d/1DNQdcwgf34_aurM9YhQj-n6X62iWrygw/view",
+        "added": "2021-08-20"
+    },
+    {
+        "id": "kulkarni2011temporal",
+        "year": 2011,
+        "authors": ["Kulkarni", "Michels"],
+        "title": "Temporal features in SQL:2011",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/2380776.2380786",
+        "journal": "sql",
+        "added": "2021-01-21"
+    },
+    {
+        "id": "lee2011ysmart",
+        "year": 2011,
+        "authors": ["Lee", "Luo", "Huai", "Wang", "He", "Zhang"],
+        "title": "YSmart: Yet Another SQL-to-MapReduce Translator",
+        "journal": "ICDCS",
+        "added": "2017-03-24"
+    },
+    {
+        "id": "odersky2011scala",
+        "year": 2011,
+        "authors": ["Odersky"],
+        "title": "Scala by Example",
+        "added": "2012-04-22"
+    },
+    {
+        "id": "ohori2011sml",
+        "year": 2011,
+        "authors": ["Ohori", "Ueno"],
+        "title": "Making standard ML a practical database programming language",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/2034773.2034815",
+        "journal": "ICFP",
+        "added": "2021-12-31"
+    },
+    {
+        "id": "shapiro2011crdt",
+        "year": 2011,
+        "authors": ["Shapiro", "Preguiça", "Baquero", "Zawirski"],
+        "title": "Conflict-free Replicated Data Types",
+        "externalUrl": "https://hal.inria.fr/hal-00932836/file/CRDTs_SSS-2011.pdf",
+        "journal": "SSS",
+        "added": "2014-05-13"
+    },
+    {
+        "id": "bailis2012causal",
+        "year": 2012,
+        "authors": ["Bailis", "Fekete", "Ghodsi", "Hellerstein", "Stoica"],
+        "title": "The Potential Dangers of Causal Consistency and an Explicit Solution",
+        "journal": "SOCC",
+        "added": "2012-10-12"
+    },
+    {
+        "id": "corbett2012spanner",
+        "year": 2012,
+        "authors": ["Corbett", "Dean", "Epstein", "Fikes", "Frost", "Furman", "Ghemawat", "Gubarev", "Heiser", "Hochschild", "Hsieh", "Kanthak", "Kogan", "Li", "Lloyd", "Melnik", "Mwaura", "Nagle", "Quinlan", "Rao", "Rolig", "Saito", "Szymaniak", "Taylor", "Wang", "Woodford"],
+        "title": "Spanner: Google's Globally-Distributed Database",
+        "journal": "OSDI",
+        "added": "2012-09-17"
+    },
+    {
+        "id": "diallo2012discovering",
+        "year": 2012,
+        "authors": ["Diallo", "Novelli", "Petit"],
+        "title": "Discovering (frequent) constant conditional functional dependencies",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "garnockjones2012type",
+        "year": 2012,
+        "authors": ["Garnock-Jones"],
+        "title": "Type Inference for ML",
+        "externalUrl": "https://www.ccs.neu.edu/home/amal/course/7480-s12/inference-notes.pdf",
+        "added": "2020-08-23"
+    },
+    {
+        "id": "hueske2012opening",
+        "year": 2012,
+        "authors": ["Hueske", "Peters", "Sax", "Rheinländer", "Bergmann", "Krettek", "Tzoumas"],
+        "title": "Opening the Black Boxes in Data Flow Optimization",
+        "journal": "VLDB",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "marcel2012leveraging",
+        "year": 2012,
+        "authors": ["Marcel"],
+        "title": "Leveraging query logs for user-centric OLAP",
+        "externalUrl": "https://hal.archives-ouvertes.fr/tel-01170937/document",
+        "added": "2020-08-03"
+    },
+    {
+        "id": "eriksen2013server",
+        "year": 2013,
+        "authors": ["Eriksen"],
+        "title": "Your Server as a Function",
+        "externalUrl": "https://monkey.org/~marius/funsrv.pdf",
+        "added": "2022-05-02"
+    },
+    {
+        "id": "martin2013supporting",
+        "year": 2013,
+        "authors": ["Martin"],
+        "title": "Supporting Efficient Aggregation in a Task-Based STM",
+        "added": "2013-09-12"
+    },
+    {
+        "id": "mcsherry2013differential",
+        "year": 2013,
+        "authors": ["McSherry", "Murray", "Isaacs", "Isard"],
+        "title": "Differential dataflow",
+        "externalUrl": "http://research.microsoft.com/pubs/176693/differentialdataflow.pdf",
+        "journal": "CIDR",
+        "added": "2021-08-07"
+    },
+    {
+        "id": "moerkotte2013enumeration",
+        "year": 2013,
+        "authors": ["Moerkotte", "Fender", "Eich"],
+        "title": "On the Correct and Complete Enumeration of the Core Search Space",
+        "externalUrl": "https://dl.acm.org/doi/abs/10.1145/2463676.2465314",
+        "journal": "SIGMOD",
+        "added": "2021-03-17"
+    },
+    {
+        "id": "murray2013naiad",
+        "year": 2013,
+        "authors": ["Murray", "McSherry", "Isaacs", "Isard", "Barham", "Abadi"],
+        "title": "Naiad: A Timely Dataflow System",
+        "journal": "SOSP",
+        "added": "2019-02-03"
+    },
+    {
+        "id": "armbrust2014functional",
+        "year": 2014,
+        "authors": ["Armbrust"],
+        "title": "Functional Query Optimization with Spark SQL",
+        "journal": "ScalaDays",
+        "added": "2014-06-19"
+    },
+    {
+        "id": "cai2014changes",
+        "year": 2014,
+        "authors": ["Cai", "Giarusso", "Rendel", "Ostermmann"],
+        "title": "A theory of changes for higher-order languages: incrementalizing λ-calculi by static differentiation",
+        "externalUrl": "https://arxiv.org/pdf/1312.0658.pdf",
+        "journal": "PLDI",
+        "added": "2021-11-14"
+    },
+    {
+        "id": "ileana2014reformulations",
+        "year": 2014,
+        "authors": ["Ileana", "Cautis", "Deutsch", "Katsis"],
+        "title": "Complete yet practical search for minimal query reformulations under constraints",
+        "externalUrl": "http://cseweb.ucsd.edu/~ikatsis/publications/sigmod14.pdf",
+        "journal": "SIGMOD",
+        "added": "2021-03-17"
+    },
+    {
+        "id": "rheinlander2014sofa",
+        "year": 2014,
+        "authors": ["Rheinländer", "Heise", "Hueske", "Leser", "Naumann"],
+        "title": "SOFA: An Extensible Logical Optimizer for UDF-heavy Dataflows",
+        "journal": "SIGMOD",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "zhang2014general",
+        "year": 2014,
+        "authors": ["Zhang", "Myers"],
+        "title": "Toward General Diagnosis of Static Errors",
+        "externalUrl": "https://www.cs.cornell.edu/andru/papers/diagnostic/popl14.pdf",
+        "journal": "POPL",
+        "added": "2022-07-27"
+    },
+    {
+        "id": "zhang2014painless",
+        "year": 2014,
+        "authors": ["Zhang"],
+        "title": "Towards a Painless Index for Spatial Objects",
+        "journal": "TODS",
+        "added": "2017-07-17"
+    },
+    {
+        "id": "akidau2015dataflow",
+        "year": 2015,
+        "authors": ["Akidau", "Bradshaw", "Chambers", "Chernyak", "Fernandez-Moctezuma", "Lax", "McVeety", "Mills", "Perry", "Schmidt", "Whittle"],
+        "title": "The Dataflow Model: A Practical Approach to Balancing Correctness, Latency, and Cost in Massive-Scale, Unbounded, Out-of-Order Data Processing",
+        "externalUrl": "https://storage.googleapis.com/pub-tools-public-publication-data/pdf/43864.pdf",
+        "journal": "VLDB",
+        "added": "2021-08-07"
+    },
+    {
+        "id": "alexandrov2015implicit",
+        "year": 2015,
+        "authors": ["Alexandrov", "Kunft", "Katsifodimos", "Schüler", "Thamsen", "Kao", "Herb", "Markl"],
+        "title": "Implicit Parallelism through Deep Language Embedding",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/2723372.2750543",
+        "journal": "SIGMOD",
+        "added": "2021-08-16"
+    },
+    {
+        "id": "alhelw2015cte",
+        "year": 2015,
+        "authors": ["Al-Helw", "Raghavan", "Soliman", "Caragea", "Gu", "Petropoulos"],
+        "title": "Optimization of Common Table Expressions in MPP Database Systems",
+        "externalUrl": "http://www.vldb.org/pvldb/vol8/p1704-elhelw.pdf",
+        "journal": "VLDB",
+        "added": "2021-05-18"
+    },
+    {
+        "id": "gomes2015beta",
+        "year": 2015,
+        "authors": ["Gomes", "Amann", "Santanche"],
+        "title": "Beta Algebra Towards a Relational Algebra for Graph Analysis",
+        "journal": "EDBT",
+        "added": "2017-12-14"
+    },
+    {
+        "id": "heise2015meteor",
+        "year": 2015,
+        "authors": ["Heise", "Rheinländer", "Leich", "Leser", "Naumann"],
+        "title": "Meteor/Sopremo: An Extensible Query Language and Operator Model",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "kleppmann2015kafka",
+        "year": 2015,
+        "authors": ["Kleppmann", "Kreps"],
+        "title": "Kafka, Samza and the UNIX Philosophy of Distributed Data",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "leis2015good",
+        "year": 2015,
+        "authors": ["Leis", "Boncz", "Gubichev", "Kemper", "Mirchev", "Neumann"],
+        "title": "How Good Are Query Optimizers, Really?",
+        "externalUrl": "https://15721.courses.cs.cmu.edu/spring2019/papers/24-costmodels/p204-leis.pdf",
+        "journal": "VLDB",
+        "added": "2020-08-19"
+    },
+    {
+        "id": "scheibli2015qe3d",
+        "year": 2015,
+        "authors": ["Scheibli", "Dinse", "Boehm"],
+        "title": "QE3D: Interactive Visualization and Exploration of Complex, Distributed Query Plans",
+        "added": "2017-03-24"
+    },
+    {
+        "id": "xu2015knobs",
+        "year": 2015,
+        "authors": ["Xu", "Jin", "Fan", "Zhou", "Pasupathy", "Talwadker"],
+        "title": "Hey, you have given me too many knobs!",
+        "journal": "FSE",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "arntzenius2016datafun",
+        "year": 2016,
+        "authors": ["Arntzenius", "Krishnaswami"],
+        "title": "Datafun: a functional Datalog",
+        "externalUrl": "https://www.cl.cam.ac.uk/~nk480/datafun.pdf",
+        "journal": "ICFP",
+        "added": "2021-11-28"
+    },
+    {
+        "id": "kuijpers2016olap",
+        "year": 2016,
+        "authors": ["Kuijpers", "Vaisman"],
+        "title": "A formal algebra for OLAP",
+        "added": "2020-08-03"
+    },
+    {
+        "id": "madsen2016flix",
+        "year": 2016,
+        "authors": ["Madsen", "Yee", "Lhoták"],
+        "title": "From Datalog to FLIX: A Declarative Language for Fixed Points on Lattices",
+        "externalUrl": "https://flix.dev/paper/pldi2016.pdf",
+        "journal": "PLDI",
+        "added": "2021-12-17"
+    },
+    {
+        "id": "moustafa2016datalography",
+        "year": 2016,
+        "authors": ["Moustafa", "Papavasileiou", "Yocum", "Deutsch"],
+        "title": "Datalography: Scaling Datalog Graph Analytics on Graph Processing Systems",
+        "journal": "ICBD",
+        "added": "2017-12-14"
+    },
+    {
+        "id": "pathirage2016distributed",
+        "year": 2016,
+        "authors": ["Pathirage", "Plale"],
+        "title": "Distributed Streaming SQL",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "trummer2016parametric",
+        "year": 2016,
+        "authors": ["Trummer", "Koch"],
+        "title": "Multi-Objective Parametric Query Optimization",
+        "journal": "SIGMOD",
+        "added": "2020-01-25"
+    },
+    {
+        "id": "akidau2017foundations",
+        "year": 2017,
+        "authors": ["Akidau"],
+        "title": "Foundations of Streaming SQL",
+        "journal": "QConSF",
+        "added": "2018-02-18"
+    },
+    {
+        "id": "chu2017cosette",
+        "year": 2017,
+        "authors": ["Chu", "Wang", "Weitz", "Cheung"],
+        "title": "Cosette: An Automated Prover for SQL",
+        "journal": "CIDR",
+        "added": "2017-08-28"
+    },
+    {
+        "id": "dhamdhere2017analyza",
+        "year": 2017,
+        "authors": ["Dhamdhere", "McCurley", "Nahmias", "Sundarajan", "Yan"],
+        "title": "Analyza: Exploring Data with Conversation",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3025171.3025227",
+        "journal": "IUI",
+        "added": "2023-01-25"
+    },
+    {
+        "id": "ertl2017hyperloglog",
+        "year": 2017,
+        "authors": ["Ertl"],
+        "title": "New cardinality estimation algorithms for HyperLogLog sketches",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "hellerstein2017ground",
+        "year": 2017,
+        "authors": ["Hellerstein", "Sreekanti", "Gonzalez", "Dalton", "Dey", "Nag", "Ramachandran", "Arora", "Bhattacharyya", "Das", "Donsky", "Fierro", "She", "Steinbach", "Subramanian", "Sun"],
+        "title": "Ground: A Data Context Service",
+        "journal": "CIDR",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "mavlyutov2017dependency",
+        "year": 2017,
+        "authors": ["Mavlyutov", "Curino", "Asipov", "Cudre-Mauroux"],
+        "title": "Dependency-Driven Analytics: a Compass for Uncharted Data Oceans",
+        "journal": "CIDR",
+        "added": "2017-04-01"
+    },
+    {
+        "id": "palkar2017weld",
+        "year": 2017,
+        "authors": ["Palkar", "Thomas", "Sanbhag", "Narayanan", "Pirk", "Schwarzkopf", "Amarasinghe", "Zaharia"],
+        "title": "Weld: A Common Runtime for High Performance Data Analytics",
+        "journal": "CIDR",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "pavlo2017selfdriving",
+        "year": 2017,
+        "authors": ["Pavlo", "Angulo", "Arulraj", "Lin", "Lin", "Ma", "Menon", "Mowry", "Perron", "Quah", "Santurkar", "Tomasic", "Toor", "Van Aken", "Wang", "Wu", "Xian", "Zhang"],
+        "title": "Self-Driving Database Management Systems",
+        "journal": "CIDR",
+        "added": "2017-03-18"
+    },
+    {
+        "id": "ramachandra2017froid",
+        "year": 2017,
+        "authors": ["Ramachandra", "Park", "Emani", "Halverson", "Galindo-Legaria", "Cunningham"],
+        "title": "Froid: Optimization of Imperative Programs in a Relational Database",
+        "externalUrl": "https://www.vldb.org/pvldb/vol11/p432-ramachandra.pdf",
+        "journal": "VLDB",
+        "added": "2020-10-09"
+    },
+    {
+        "id": "shaikh2017streamingcube",
+        "year": 2017,
+        "authors": ["Shaikh", "Kitagawa"],
+        "title": "StreamingCube: A Unified Framework for Stream Processing and OLAP Analysis",
+        "added": "2018-01-21"
+    },
+    {
+        "id": "aberger2018levelheaded",
+        "year": 2018,
+        "authors": ["Aberger", "Lamb", "Olukotun", "Ré"],
+        "title": "LevelHeaded: A Unified Engine for Business Intelligence and Linear Algebra Querying",
+        "externalUrl": "https://dawn.cs.stanford.edu/pubs/aberger-icde2018.pdf",
+        "journal": "ICDE",
+        "added": "2020-08-03"
+    },
+    {
+        "id": "begoli2018calcite",
+        "year": 2018,
+        "authors": ["Begoli", "Camacho", "Hyde", "Mior", "Lemire"],
+        "title": "Apache Calcite: A Foundational Framework for Optimized Query Processing Over Heterogeneous Data Sources",
+        "journal": "SIGMOD",
+        "added": "2018-03-01"
+    },
+    {
+        "id": "herbst2018sequences",
+        "year": 2018,
+        "authors": ["Herbst"],
+        "title": "Sequences yet functions: The dual nature of data stream processing",
+        "added": "2018-11-06"
+    },
+    {
+        "id": "parreaux2018comprehending",
+        "year": 2018,
+        "authors": ["Parreaux"],
+        "title": "Comprehending Monoids with Class",
+        "format": "html",
+        "externalUrl": "https://lptk.github.io/programming/2018/10/04/comprehending-monoids-with-class.html",
+        "journal": "ICFP",
+        "added": "2021-09-16"
+    },
+    {
+        "id": "sax2018streams",
+        "year": 2018,
+        "authors": ["Sax", "Wang", "Weidlich", "Freytag"],
+        "title": "Streams and Tables: Two Sides of the Same Coin",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3242153.3242155",
+        "journal": "BIRTE",
+        "added": "2021-01-21"
+    },
+    {
+        "id": "alvarezpicallo2019fixing",
+        "year": 2019,
+        "authors": ["Alvarez Picallo", "Eyers-Taylor", "Peyton Jones", "Ong"],
+        "title": "Fixing incremental computation",
+        "externalUrl": "https://arxiv.org/pdf/1811.06069.pdf",
+        "journal": "ESOP",
+        "added": "2021-08-07"
+    },
+    {
+        "id": "begoli2019onesql",
+        "year": 2019,
+        "authors": ["Begoli", "Akidau", "Hueske", "Hyde", "Knight", "Knowles"],
+        "title": "One SQL to Rule Them All - an Efficient and Syntactically Idiomatic Approach to Management of Streams and Tables",
+        "presentationUrl": "https://s.apache.org/streaming-sql-apachecon-na-2019",
+        "journal": "SIGMOD",
+        "added": "2019-07-19"
+    },
+    {
+        "id": "hellerstein2019serverless",
+        "year": 2019,
+        "authors": ["Hellerstein", "Faleiro", "Gonzalez", "Schleier-Smith", "Sreekanti", "Tumanov", "Wu"],
+        "title": "Serverless Computing: One Step Forward, Two Steps Back",
+        "journal": "CIDR",
+        "added": "2019-01-22"
+    },
+    {
+        "id": "idreos2019design",
+        "year": 2019,
+        "authors": ["Idreos", "Dayan", "Qin", "Akmanalp", "Hilgard", "Ross", "Lennon", "Jain", "Gupta", "Zhu"],
+        "title": "Design Continuums and the Path Toward Self-Designing Key-Value Stores that Know and Learn",
+        "externalUrl": "http://cidrdb.org/cidr2019/papers/p143-idreos-cidr19.pdf",
+        "journal": "CIDR",
+        "added": "2021-05-18"
+    },
+    {
+        "id": "tang2019intermittent",
+        "year": 2019,
+        "authors": ["Tang"],
+        "title": "Intermittent Query Processing",
+        "journal": "VLDB",
+        "added": "2020-01-25"
+    },
+    {
+        "id": "arntzenius2020seminaive",
+        "year": 2020,
+        "authors": ["Arntzenius", "Krishnaswami"],
+        "title": "Seminaïve Evaluation for a Higher-Order Functional Language",
+        "externalUrl": "https://www.cl.cam.ac.uk/~nk480/seminaive-datafun.pdf",
+        "journal": "POPL",
+        "added": "2021-08-19"
+    },
+    {
+        "id": "do2020sort",
+        "year": 2020,
+        "authors": ["Do", "Graefe"],
+        "title": "Sort-based grouping and aggregation",
+        "externalUrl": "https://arxiv.org/pdf/2010.00152.pdf",
+        "journal": "VLDB",
+        "added": "2021-01-19"
+    },
+    {
+        "id": "duta2020compiling",
+        "year": 2020,
+        "authors": ["Duta", "Hirn", "Grust"],
+        "title": "Compiling PL/SQL Away",
+        "externalUrl": "http://cidrdb.org/cidr2020/papers/p1-duta-cidr20.pdf",
+        "journal": "CIDR",
+        "added": "2020-10-09"
+    },
+    {
+        "id": "hilprecht2020deepdb",
+        "year": 2020,
+        "authors": ["Hilprecht", "Molina", "Schmidt", "Kersting", "Kulessa", "Binnig"],
+        "title": "DeepDB: Learn from Data, not Queries!",
+        "externalUrl": "http://www.vldb.org/pvldb/vol13/p992-hilprecht.pdf",
+        "journal": "VLDB",
+        "added": "2021-08-18"
+    },
+    {
+        "id": "rowling2020ickabog",
+        "year": 2020,
+        "authors": ["Rowling"],
+        "title": "The Ickabog",
+        "format": "html",
+        "added": "2020-08-03"
+    },
+    {
+        "id": "akidau2021watermarks",
+        "year": 2021,
+        "authors": ["Akidau", "Begoli", "Chernyak", "Hueske", "Knight", "Knowles", "Mills", "Sotolongo"],
+        "title": "Watermarks in Stream Processing Systems: Semantics and Comparative Analysis of Apache Flink and Google Cloud Dataflow",
+        "externalUrl": "https://vldb.org/pvldb/vol14/p3135-begoli.pdf",
+        "journal": "VLDB",
+        "added": "2019-08-22"
+    },
+    {
+        "id": "grandi2021temporal",
+        "year": 2021,
+        "authors": ["Grandi", "Mandreoli", "Matoglia", "Penzo"],
+        "title": "Unleashing the power of querying streaming data in a temporal database world: A relational algebra approach",
+        "externalUrl": "https://doi.org/10.1016/j.is.2021.101872",
+        "journal": "Information Systems",
+        "added": "2021-09-21"
+    },
+    {
+        "id": "kohn2021lolepops",
+        "year": 2021,
+        "authors": ["Kohn", "Leis", "Neumann"],
+        "title": "Building Advanced SQL Analytics From Low-Level Plan Operators",
+        "externalUrl": "http://db.in.tum.de/~kohn/papers/lolepops-sigmod21.pdf",
+        "journal": "SIGMOD",
+        "added": "2021-08-10"
+    },
+    {
+        "id": "schiavio2021language",
+        "year": 2021,
+        "authors": ["Schiavio", "Bonetta", "Binder"],
+        "title": "Language-Agnostic Integrated Queries in a Managed Polyglot Runtime",
+        "externalUrl": "http://www.vldb.org/pvldb/vol14/p1414-schiavio.pdf",
+        "journal": "VLDB",
+        "added": "2021-05-18"
+    },
+    {
+        "id": "wang2021tempura",
+        "year": 2021,
+        "authors": ["Wang", "Zeng", "Huang", "Chen", "Cui", "Wang", "Liu", "Fan", "Qu", "Hou", "Guan", "Li", "Zhou"],
+        "title": "Tempura: A General Cost-Based Optimizer Framework for Incremental Data Processing",
+        "externalUrl": "https://kai-zeng.github.io/papers/tempura-vldb2021.pdf",
+        "journal": "VLDB",
+        "added": "2020-12-28"
+    },
+    {
+        "id": "kraft2022actors",
+        "year": 2022,
+        "authors": ["Kraft", "Kazhamiaka", "Bailis", "Zaharia"],
+        "title": "Data-Parallel Actors: A Programming Model for Scalable Query Serving Systems",
+        "externalUrl": "https://www.usenix.org/system/files/nsdi22-paper-kraft.pdf",
+        "journal": "NSDI",
+        "added": "2022-09-08"
+    },
+    {
+        "id": "stanford2022safe",
+        "year": 2022,
+        "authors": ["Stanford"],
+        "title": "Safe Programming over Distributed Streams",
+        "externalUrl": "https://www.cis.upenn.edu/~castan/doc/2022/dissertation.pdf",
+        "journal": "Dissertation",
+        "added": "2022-09-24"
+    },
+]
+# END RECORDS
+
+DIR = os.path.dirname(os.path.abspath(__file__))
+SITE = os.path.join(DIR, 'site')
+CACHE = os.path.join(SITE, 'cache')
+INDEX = os.path.join(SITE, 'index.html')
+# The only entries allowed in site/.
+SITE_ENTRIES = {'index.html', 'cache'}
+SELF = os.path.abspath(__file__)
+
+FIELDS = ['id', 'year', 'authors', 'title', 'format', 'externalUrl',
+          'presentationUrl', 'journal', 'added', 'pdf', 'pdfNote']
+REQUIRED = ['id', 'year', 'authors', 'title', 'added']
+STRING_FIELDS = ['id', 'title', 'format', 'externalUrl', 'presentationUrl',
+                 'journal', 'added', 'pdf', 'pdfNote']
+PDF_STATES = ['wanted', 'unavailable']
+# Largest file that will be downloaded.
+MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024
+
+# Title words that are skipped when making an id.
+ID_STOP_WORDS = {
+    'a', 'about', 'an', 'and', 'are', 'as', 'at', 'be', 'beyond', 'by',
+    'can', 'do', 'does', 'for', 'from', 'how', 'i', 'in', 'into', 'is',
+    'it', 'its', 'new', 'not', 'of', 'on', 'or', 'over', 'part', 'really',
+    'the', 'to', 'toward', 'towards', 'using', 'versus', 'via', 'vs', 'we',
+    'what', 'when', 'why', 'with', 'yet'}
+ID_PATTERN = r'[a-z][a-z0-9]{0,39}'
+
+
+def sort_key(r):
+    """Records are sorted by year, then id. The id is unique and does not
+    change, so a record does not move when its title is corrected."""
+    return (r['year'], r['id'])
+
+
+def normalize_title(t):
+    return re.sub(r'[^a-z0-9]+', ' ', t.lower()).strip()
+
+
+def ascii_words(s):
+    s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()
+    return re.findall(r'[a-z0-9]+', s.lower())
+
+
+def make_id(r, taken):
+    """Returns a new id for r, not in taken; see "Ids" above."""
+    surname = r['authors'][0].split(',')[0]
+    base = ''.join(ascii_words(surname)) + str(r['year'])
+    words = ([w for w in ascii_words(r['title']) if w not in ID_STOP_WORDS]
+             or ['paper'])
+    first = base + words[0]
+    candidates = [first]
+    if len(words) > 1:
+        candidates.append(first + words[1])
+    candidates += [first + c for c in 'abcdefghijklmnopqrstuvwxyz']
+    for c in candidates:
+        if c not in taken and re.fullmatch(ID_PATTERN, c):
+            return c
+    die([f'cannot make an id for "{r["title"]}"; give one'])
+
+
+def file_name(r):
+    """The name of r's file in site/cache/."""
+    return f'{r["id"]}.{r.get("format", "pdf")}'
+
+
+def file_expected(r):
+    """Whether r says that we have its file (it has no "pdf" status)."""
+    return 'pdf' not in r
+
+
+def file_present(r):
+    """Whether r's file is expected and actually is in site/cache/."""
+    return (file_expected(r)
+            and os.path.exists(os.path.join(CACHE, file_name(r))))
+
+
+def wanted(recs):
+    """Returns the records whose PDF is wanted."""
+    return [r for r in recs if r.get('pdf') == 'wanted']
+
+
+def find_record(recs, key):
+    """Returns the record whose id, title or externalUrl is key."""
+    found = [r for r in recs if r['id'] == key]
+    if not found:
+        k = normalize_title(key)
+        found = [r for r in recs
+                 if key == r.get('externalUrl')
+                 or normalize_title(r['title']) == k]
+    if len(found) != 1:
+        die([f'{len(found)} records match "{key}"; give the id, exact '
+             f'title or externalUrl'])
+    return found[0]
+
+
+def tidy(r):
+    """Removes leading, trailing and doubled spaces from r's strings."""
+    def t(v):
+        return re.sub(r'\s+', ' ', v).strip() if isinstance(v, str) else v
+    for k, v in r.items():
+        r[k] = [t(x) for x in v] if isinstance(v, list) else t(v)
+
+
+def is_date(v):
+    """Whether v is a valid date string, YYYY-MM-DD."""
+    if not (isinstance(v, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', v)):
+        return False
+    try:
+        datetime.date.fromisoformat(v)
+        return True
+    except ValueError:
+        return False
+
+
+def validate(recs):
+    """Returns a list of error messages."""
+    errors = []
+    ids = {}
+    titles = {}
+    urls = {}
+    for r in recs:
+        name = r.get('id') or r.get('title') or repr(r)
+        for k in REQUIRED:
+            if k not in r:
+                errors.append(f'{name}: missing "{k}"')
+        for k in r:
+            if k not in FIELDS:
+                errors.append(f'{name}: unknown field "{k}"')
+        if not isinstance(r.get('year'), int):
+            errors.append(f'{name}: year must be an int')
+        a = r.get('authors')
+        if (not isinstance(a, list) or not a
+                or not all(isinstance(x, str) and x for x in a)):
+            errors.append(f'{name}: authors must be a non-empty list '
+                          f'of non-empty strings')
+        for k in STRING_FIELDS:
+            if k in r and not (isinstance(r[k], str) and r[k]):
+                errors.append(f'{name}: {k} must be a non-empty string '
+                              f'(omit it if unknown)')
+        for k, v in r.items():
+            for x in (v if isinstance(v, list) else [v]):
+                if isinstance(x, str) and re.sub(r'\s+', ' ', x).strip() != x:
+                    errors.append(f'{name}: {k} has leading, trailing or '
+                                  f'doubled spaces: {x!r}')
+        i = r.get('id')
+        if isinstance(i, str):
+            if not re.fullmatch(ID_PATTERN, i):
+                errors.append(f'{name}: id must be lower-case letters and '
+                              f'digits, starting with a letter, at most '
+                              f'40 characters')
+            if i in ids:
+                errors.append(f'{name}: id is also used by "{ids[i]}"')
+            ids[i] = r.get('title')
+        if not is_date(r.get('added')):
+            errors.append(f'{name}: added must be a date, YYYY-MM-DD')
+        if 'pdf' in r and r['pdf'] not in PDF_STATES:
+            errors.append(f'{name}: pdf must be one of '
+                          f'{", ".join(PDF_STATES)}')
+        if 'pdfNote' in r and 'pdf' not in r:
+            errors.append(f'{name}: pdfNote is only allowed with "pdf"')
+        if 'format' in r:
+            if 'pdf' in r:
+                errors.append(f'{name}: format is only allowed if we have '
+                              f'the file (no "pdf")')
+            if not re.fullmatch(r'[a-z0-9]+(\.[a-z0-9]+)?',
+                                str(r['format'])) or r['format'] == 'pdf':
+                errors.append(f'{name}: format must be an extension other '
+                              f'than "pdf", e.g. "ps.gz"')
+        t = normalize_title(r.get('title', ''))
+        if t in titles:
+            errors.append(f'{name}: duplicate title (see {titles[t]})')
+        titles[t] = name
+        u = r.get('externalUrl')
+        if u:
+            if u in urls:
+                errors.append(f'{name}: externalUrl is also used by '
+                              f'{urls[u]}')
+            urls[u] = name
+    return errors
+
+
+def format_records(recs):
+    """Returns the Python source of the records list."""
+    lines = ['records = [']
+    for r in sorted(recs, key=sort_key):
+        lines.append('    {')
+        keys = [k for k in FIELDS if k in r]
+        for i, k in enumerate(keys):
+            v = json.dumps(r[k], ensure_ascii=False)
+            comma = ',' if i < len(keys) - 1 else ''
+            lines.append(f'        "{k}": {v}{comma}')
+        lines.append('    },')
+    lines.append(']')
+    return '\n'.join(lines) + '\n'
+
+
+def write_records(recs):
+    with open(SELF, encoding='utf-8') as f:
+        src = f.read()
+    begin = '# BEGIN RECORDS\n'
+    end = '# END RECORDS\n'
+    i = src.index(begin) + len(begin)
+    j = src.index(end)
+    src = src[:i] + format_records(recs) + src[j:]
+    with open(SELF, 'w', encoding='utf-8') as f:
+        f.write(src)
+
+
+def render(recs):
+    e = html.escape
+    out = []
+    w = out.append
+    w('<!DOCTYPE html>\n')
+    w('<html lang="en">\n')
+    w('<head>\n')
+    w('<meta charset="UTF-8">\n')
+    w('<meta name="viewport" content="width=device-width, initial-scale=1">\n')
+    w('<title>Libris</title>\n')
+    w('<style>\n')
+    w('body { font-family: Georgia, serif; max-width: 52em; margin: 2em auto;'
+      ' padding: 0 1em; line-height: 1.4; }\n')
+    w('h2 { margin-top: 1.5em; border-bottom: 1px solid #ccc; }\n')
+    w('li { margin: 0.3em 0; }\n')
+    w('li:target { background: #ffc; }\n')
+    w('.title { font-style: italic; }\n')
+    w('.id { color: #888; font-size: 0.85em; text-decoration: none; }\n')
+    w('</style>\n')
+    w('</head>\n')
+    w('<body>\n')
+    w('<h1>Libris</h1>\n')
+    w('<p>Julian Hyde\'s library of papers: '
+      f'{len(recs)} papers. Generated by <code>generate.py</code>; '
+      'do not edit.</p>\n')
+    year = None
+    for r in sorted(recs, key=sort_key, reverse=True):
+        if r['year'] != year:
+            if year is not None:
+                w('</ul>\n')
+            year = r['year']
+            w(f'<h2 id="y{year}">{year}</h2>\n<ul>\n')
+        links = []
+        if file_expected(r):
+            label = r.get('format', 'pdf')
+            links.append(f'<a href="cache/{e(file_name(r))}">{e(label)}</a>')
+        if r.get('externalUrl'):
+            links.append(f'<a href="{e(r["externalUrl"])}">ext</a>')
+        if r.get('presentationUrl'):
+            links.append(f'<a href="{e(r["presentationUrl"])}">slides</a>')
+        venue = f'{e(r["journal"])} ' if r.get('journal') else ''
+        i = e(r['id'])
+        w(f'<li id="{i}">{e(", ".join(r["authors"]))}. '
+          f'<span class="title">{e(r["title"])}</span> '
+          f'({venue}{r["year"]}'
+          f'{", " if links else ""}{", ".join(links)}) '
+          f'<a class="id" href="#{i}">{i}</a></li>\n')
+    if year is not None:
+        w('</ul>\n')
+    w('</body>\n')
+    w('</html>\n')
+    return ''.join(out)
+
+
+def write_index(recs):
+    with open(INDEX, 'w', encoding='utf-8') as f:
+        f.write(render(recs))
+
+
+USER_AGENT = 'libris/1.0 (a personal library of papers)'
+
+
+class HttpOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Follows redirects only to http and https URLs."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_scheme(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def check_scheme(url):
+    """Fails unless url is http or https; never read file:, ftp: etc."""
+    if urllib.parse.urlsplit(url).scheme.lower() not in ('http', 'https'):
+        raise ValueError(f'not an http or https URL: {url[:60]}')
+
+
+OPENER = urllib.request.build_opener(HttpOnlyRedirectHandler)
+
+
+def http_get(url, accept='*/*', timeout=60):
+    """Returns the body at url, which must be http or https and at most
+    MAX_DOWNLOAD_BYTES long."""
+    check_scheme(url)
+    req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT,
+                                               'Accept': accept})
+    with OPENER.open(req, timeout=timeout) as resp:
+        data = resp.read(MAX_DOWNLOAD_BYTES + 1)
+    if len(data) > MAX_DOWNLOAD_BYTES:
+        raise ValueError(f'larger than {MAX_DOWNLOAD_BYTES} bytes')
+    return data
+
+
+def get_json(url):
+    return json.loads(http_get(url, 'application/json', timeout=30))
+
+
+def download(url, path):
+    """Downloads url to path; fails unless it is a PDF."""
+    data = http_get(url, 'application/pdf,*/*')
+    if not data.startswith(b'%PDF'):
+        raise ValueError(f'not a PDF (got {data[:20]!r}...)')
+    tmp = path + '.part'
+    with open(tmp, 'wb') as f:
+        f.write(data)
+    os.replace(tmp, path)
+    return len(data)
+
+
+def doi_of(r):
+    m = re.search(r'(10\.\d{4,9}/[^\s?#]+)', r.get('externalUrl', ''))
+    return m.group(1).rstrip('.') if m else None
+
+
+def arxiv_of(r):
+    m = re.search(r'arxiv\.org/(?:abs|pdf)/([a-z-]*/?\d+\.?\d*(?:v\d+)?)',
+                  r.get('externalUrl', ''))
+    return m.group(1) if m else None
+
+
+def similar_title(a, b):
+    a, b = normalize_title(a), normalize_title(b)
+    return a == b or a.startswith(b) or b.startswith(a)
+
+
+def candidate_urls(r, given=None):
+    """Returns the URLs at which r's PDF might be, best first."""
+    urls = [given] if given else []
+    a = arxiv_of(r)
+    if a:
+        urls.append(f'https://arxiv.org/pdf/{a}')
+    d = doi_of(r)
+    try:
+        if d:
+            w = get_json('https://api.openalex.org/works/doi:'
+                         + urllib.parse.quote(d))
+        else:
+            w = get_json('https://api.openalex.org/works?per-page=1&search='
+                         + urllib.parse.quote(r['title']))['results'][0]
+        if similar_title(w.get('title') or '', r['title']):
+            locs = [w.get('best_oa_location') or {}] + w.get('locations', [])
+            urls += [l['pdf_url'] for l in locs if l.get('pdf_url')]
+    except Exception:
+        pass
+    try:
+        key = f'DOI:{d}' if d else f'ARXIV:{a}' if a else None
+        if key:
+            p = get_json('https://api.semanticscholar.org/graph/v1/paper/'
+                         + urllib.parse.quote(key)
+                         + '?fields=title,openAccessPdf,externalIds')
+            if (p.get('openAccessPdf') or {}).get('url'):
+                urls.append(p['openAccessPdf']['url'])
+            x = (p.get('externalIds') or {}).get('ArXiv')
+            if x:
+                urls.append(f'https://arxiv.org/pdf/{x}')
+    except Exception:
+        pass
+    if r.get('externalUrl'):
+        urls.append(r['externalUrl'])
+    seen = set()
+    return [u for u in urls if not (u in seen or seen.add(u))]
+
+
+def pdf_has_title(path, title):
+    """Whether the first pages of the PDF at path contain title."""
+    try:
+        text = subprocess.run(['pdftotext', '-l', '2', path, '-'],
+                              capture_output=True, text=True,
+                              timeout=60).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    text = normalize_title(text)
+    words = [w for w in normalize_title(title).split() if len(w) > 3]
+    return bool(words) and sum(w in text for w in words) >= 0.7 * len(words)
+
+
+def mark_have_pdf(r):
+    for k in ['pdf', 'pdfNote', 'format']:
+        r.pop(k, None)
+
+
+def fetch_pdf(r, given=None):
+    """Looks for r's PDF; if found, puts it in site/cache/<id>.pdf and
+    clears r's "pdf" status. Returns (url, size) or (None, reasons)."""
+    reasons = []
+    os.makedirs(CACHE, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, 'paper.pdf')
+        for url in candidate_urls(r, given):
+            try:
+                n = download(url, path)
+            except Exception as e:
+                reasons.append(f'{url}: {str(e)[:80]}')
+                continue
+            if not pdf_has_title(path, r['title']):
+                reasons.append(f'{url}: a PDF, but its first pages do not '
+                               f'contain the title (scanned, or the wrong '
+                               f'paper?)')
+                continue
+            shutil.move(path, os.path.join(CACHE, f'{r["id"]}.pdf'))
+            mark_have_pdf(r)
+            return url, n
+    return None, reasons or ['no candidate URLs']
+
+
+def die(errors):
+    for m in errors:
+        print(f'error: {m}', file=sys.stderr)
+    sys.exit(1)
+
+
+def save(recs):
+    errors = validate(recs)
+    if errors:
+        die(errors)
+    write_records(recs)
+    write_index(recs)
+
+
+def print_tried(reasons):
+    for m in reasons:
+        print(f'  {m}', file=sys.stderr)
+
+
+def main(args):
+    if not args:
+        errors = validate(records)
+        if errors:
+            die(errors)
+        write_index(records)
+        print(f'Wrote site/index.html ({len(records)} papers)')
+    elif args == ['--check']:
+        errors = validate(records)
+        if not errors and records != sorted(records, key=sort_key):
+            errors.append('records are not sorted; run ./generate.py '
+                          '--format')
+        try:
+            with open(INDEX, encoding='utf-8') as f:
+                current = f.read()
+        except FileNotFoundError:
+            current = None
+        if not errors and current != render(records):
+            errors.append('site/index.html is out of date; run '
+                          './generate.py')
+        extra = sorted(set(os.listdir(SITE)) - SITE_ENTRIES)
+        if extra:
+            errors.append(f'site/ is served, so it may hold only '
+                          f'index.html and cache/; remove '
+                          f'{", ".join(extra)}')
+        if errors:
+            die(errors)
+        if os.path.isdir(CACHE):
+            missing = [file_name(r) for r in records
+                       if file_expected(r) and not file_present(r)]
+            for m in missing[:5]:
+                print(f'warning: site/cache/{m} is missing', file=sys.stderr)
+            if len(missing) > 5:
+                print(f'warning: ... and {len(missing) - 5} more files '
+                      f'missing from site/cache/', file=sys.stderr)
+        year_ago = (datetime.date.today()
+                    - datetime.timedelta(days=365)).isoformat()
+        recent = [r for r in records if r['added'] > year_ago]
+        print('OK')
+        for label, recs in [('all time', records), ('last year', recent)]:
+            print(f'  {label + ":":10} {len(recs):4d} papers, '
+                  f'{len(wanted(recs)):3d} missing PDFs')
+        if wanted(records):
+            print('See ./generate.py --missing.')
+    elif args == ['--format']:
+        write_records(records)
+    elif args == ['--missing']:
+        w = wanted(records)
+        for r in w:
+            note = f'  ({r["pdfNote"]})' if r.get('pdfNote') else ''
+            print(f'{r["id"]}  {r["title"]} ({r["year"]}){note}')
+            print(f'      {r.get("externalUrl", "(no externalUrl)")}')
+        lost = [r for r in records if file_expected(r) and not file_present(r)]
+        for r in lost:
+            print(f'not in cache: site/cache/{file_name(r)}  {r["title"]}')
+        given_up = sum(r.get('pdf') == 'unavailable' for r in records)
+        print(f'{len(w)} wanted, {len(lost)} not in '
+              f'cache, {given_up} unavailable, of {len(records)} papers',
+              file=sys.stderr)
+    elif args and args[0] == '--id' and len(args) == 2:
+        r = json.loads(args[1])
+        print(r.get('id') or make_id(r, {x['id'] for x in records}))
+    elif args and args[0] == '--rename' and len(args) == 3:
+        r = find_record(records, args[1])
+        old, new = r['id'], args[2]
+        old_file = file_name(r)
+        r['id'] = new
+        errors = validate(records)
+        if errors:
+            die(errors)
+        old_path = os.path.join(CACHE, old_file)
+        new_path = os.path.join(CACHE, file_name(r))
+        if os.path.exists(new_path):
+            die([f'site/cache/{file_name(r)} already exists'])
+        if os.path.exists(old_path):
+            os.rename(old_path, new_path)
+        save(records)
+        print(f'Renamed {old} to {new}')
+    elif args and args[0] == '--give-up' and len(args) in (2, 3):
+        r = find_record(records, args[1])
+        if file_expected(r):
+            die([f'{r["id"]} already has its file, {file_name(r)}'])
+        r['pdf'] = 'unavailable'
+        if len(args) == 3:
+            r['pdfNote'] = args[2]
+        save(records)
+        print(f'Gave up on the PDF of {r["id"]}, "{r["title"]}"')
+    elif args and args[0] == '--attach' and len(args) == 3:
+        r = find_record(records, args[1])
+        path = os.path.expanduser(args[2])
+        with open(path, 'rb') as f:
+            data = f.read()
+        if not data.startswith(b'%PDF'):
+            die([f'{path} is not a PDF'])
+        mark_have_pdf(r)
+        errors = validate(records)
+        if errors:
+            die(errors)
+        os.makedirs(CACHE, exist_ok=True)
+        dest = os.path.join(CACHE, file_name(r))
+        with open(dest + '.part', 'wb') as f:
+            f.write(data)
+        os.replace(dest + '.part', dest)
+        save(records)
+        print(f'Attached site/cache/{file_name(r)} ({len(data)} bytes) to '
+              f'"{r["title"]}"; wrote site/index.html')
+    elif args and args[0] == '--add' and len(args) in (2, 4):
+        if len(args) == 4 and args[2] != '--download':
+            die(['usage: --add JSON [--download URL]'])
+        r = json.loads(args[1])
+        tidy(r)
+        r.setdefault('added', datetime.date.today().isoformat())
+        if 'authors' in r and 'title' in r and 'year' in r:
+            r.setdefault('id', make_id(r, {x['id'] for x in records}))
+        if r.get('pdf') != 'unavailable':
+            r['pdf'] = 'wanted'
+        errors = validate(records + [r])
+        if errors:
+            die(errors)
+        if r['pdf'] == 'wanted':
+            url, info = fetch_pdf(r, args[3] if len(args) == 4 else None)
+            if url:
+                print(f'Downloaded site/cache/{file_name(r)} ({info} bytes) '
+                      f'from {url}')
+            else:
+                print('No PDF found; the PDF is wanted. Tried:',
+                      file=sys.stderr)
+                print_tried(info)
+        save(records + [r])
+        print(f'Added {r["id"]}, "{r["title"]}"; wrote site/index.html '
+              f'({len(records) + 1} papers)')
+    elif args and args[0] == '--fetch' and len(args) in (2, 3):
+        r = find_record(records, args[1])
+        if file_present(r):
+            die([f'{r["id"]} already has its file, {file_name(r)}'])
+        url, info = fetch_pdf(r, args[2] if len(args) == 3 else None)
+        if not url:
+            print(f'No PDF found for {r["id"]}, "{r["title"]}". Tried:',
+                  file=sys.stderr)
+            print_tried(info)
+            sys.exit(1)
+        save(records)
+        print(f'Attached site/cache/{file_name(r)} ({info} bytes) from {url}')
+    elif args == ['--fetch-wanted']:
+        w = wanted(records)
+        found = 0
+        for r in w:
+            url, info = fetch_pdf(r)
+            if url:
+                found += 1
+                # Save at once, so that an interrupted run loses nothing.
+                save(records)
+                print(f'found      {r["id"]}\n           {url}')
+            else:
+                print(f'not found  {r["id"]}')
+        print(f'Found {found} of {len(w)} wanted PDFs', file=sys.stderr)
+    else:
+        print('usage: ./generate.py [--check | --format | --missing | '
+              '--id JSON | --rename OLD NEW | '
+              '--add JSON [--download URL] | '
+              '--fetch KEY [URL] | --fetch-wanted | --attach KEY PATH | '
+              '--give-up KEY [REASON]]\n'
+              'See the comment at the top of generate.py.',
+              file=sys.stderr)
+        sys.exit(2)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])
+
+# End generate.py
