@@ -14,6 +14,10 @@ repository root.
 
 The input is `$ARGUMENTS`. It may name several papers; add each in turn.
 
+Before you start, run `git status --short generate.py site/index.html`.
+If either file already has uncommitted changes, they are not yours: do
+the work, but do not commit it in step 6, and tell the user why.
+
 Every paper has an **id** such as `codd1970relational`: the first
 author's surname, the year, and a word that says which paper it is. It
 names the PDF (`site/cache/<id>.pdf`) and the paper's anchor on the
@@ -35,8 +39,7 @@ Otherwise its `pdf` status says why not:
 `./generate.py --check`, which the pre-commit hook runs, says how
 many PDFs are missing, and `./generate.py --missing` lists them. There
 is no deadline; the user fills them in when they choose. A wanted PDF
-goes to
-"have it" with `--attach`, or is retired with `--give-up`; an
+goes to "have it" with `--attach`, or is retired with `--give-up`; an
 unavailable one can still be attached later if a copy turns up.
 
 **Always get the PDF if you can.** `./generate.py --add` looks for it
@@ -209,11 +212,8 @@ copy.
 
 ## 6. Check, commit and report
 
-Before you start (step 1), run `git status --short generate.py
-site/index.html`. If either file already has uncommitted changes, they
-are not yours: do the work, but do not commit; tell the user why.
-
-When the paper is in, check it and commit it:
+When the paper is in, check it and commit it (unless the files had
+changes before you started; see above):
 
 ```
 ./generate.py --check
@@ -240,16 +240,16 @@ fails if `site/` holds anything but `index.html` and `cache/`.
 ## Working through the backlog
 
 If `$ARGUMENTS` is `missing` (or the user asks to fill in missing
-PDFs), run `./generate.py --missing`. It lists the wanted PDFs, and any records whose file is not in
-`site/cache/` (restore those from another sandbox or download them
-again). Unavailable PDFs are not listed; the user has given up on them.
+PDFs), run `./generate.py --missing`. It lists the wanted PDFs, and
+any records whose file is not in `site/cache/` (restore those from
+another sandbox or download them again). Unavailable PDFs are not
+listed; the user has given up on them.
 
 First run `./generate.py --fetch-wanted`, which tries the automatic
 search on every wanted PDF and attaches those it finds. Then, for each
-paper still wanted, look further as in step 4. Ask the
-user only for those you still cannot get, as in step 5, a batch of at
-most ten at a time; for each, they may reply with the file, "later" or
-"give up".
+paper still wanted, look further as in step 4. Ask the user only for
+those you still cannot get, as in step 5, a batch of at most ten at a
+time; for each, they may reply with the file, "later" or "give up".
 
 When you are done, commit as in step 6, if anything changed:
 `Attach <n> PDFs` (and, if you gave up on some, `; give up on <m>`),

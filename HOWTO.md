@@ -114,8 +114,7 @@ of `wanted` (still to be found) or `unavailable` (given up, with a
 * `./generate.py --check`, and so the pre-commit hook, says how many
   papers there are and how many PDFs are missing, all time and among
   the papers added in the last year. `./generate.py --missing` lists
-  the missing PDFs;
-  `/add-paper missing` works through them.
+  the missing PDFs; `/add-paper missing` works through them.
 * `./generate.py --fetch KEY [URL]` looks for a wanted PDF again, and
   `./generate.py --fetch-wanted` does so for all of them.
 * `./generate.py --attach KEY PATH` attaches a PDF and clears the
@@ -139,18 +138,13 @@ of `wanted` (still to be found) or `unavailable` (given up, with a
 | `./generate.py --missing` | List the wanted PDFs |
 | `./generate.py --format` | Rewrite the records in canonical form |
 
-## Setting up a sandbox
+## The commit hook
 
-```
-git clone <repo> libris
-cd libris
-git config core.hooksPath hooks
-```
-
-The pre-commit hook refuses a commit if a record is invalid, the
-records are out of order, `site/index.html` is stale, or `site/`
-holds anything it should not. It checks the staged files, not the
-working tree, so what it passes is what is committed.
+The pre-commit hook (enable it as [README.md](README.md) says)
+refuses a commit if a record is invalid, the records are out of order,
+`site/index.html` is stale, or `site/` holds anything it should not.
+It checks the staged files, not the working tree, so what it passes is
+what is committed.
 
 ## Serving on marmite
 
