@@ -1195,6 +1195,15 @@ records = [
         "added": "2017-03-18"
     },
     {
+        "id": "green2007provenance",
+        "year": 2007,
+        "authors": ["Green", "Karvounarakis", "Tannen"],
+        "title": "Provenance Semirings",
+        "externalUrl": "https://doi.org/10.1145/1265530.1265535",
+        "journal": "PODS",
+        "added": "2024-09-10"
+    },
+    {
         "id": "haas2007beauty",
         "year": 2007,
         "authors": ["Haas"],
