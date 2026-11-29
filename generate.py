@@ -18,8 +18,8 @@
 #
 # This file is the database. The list of records between the BEGIN
 # RECORDS and END RECORDS markers below is rewritten by this script,
-# in canonical form and sorted, whenever a paper is added; keep it in
-# that form if you edit it by hand.
+# in canonical form and sorted by year and id, whenever a paper is
+# added; keep it in that form if you edit it by hand.
 #
 # Usage (KEY is a record's id, exact title, or externalUrl):
 #   ./generate.py              Regenerate site/index.html.
@@ -699,15 +699,6 @@ records = [
         "added": "2017-03-24"
     },
     {
-        "id": "agrawal1997warehouse",
-        "year": 1997,
-        "authors": ["Agrawal", "Abbadi", "Singh", "Yurek"],
-        "title": "Efficient View Maintenance at Data Warehouses",
-        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/253260.253355",
-        "journal": "SIGMOD",
-        "added": "2021-07-23"
-    },
-    {
         "id": "agrawal1997modeling",
         "year": 1997,
         "authors": ["Agrawal", "Gupta", "Sarawagi"],
@@ -715,6 +706,15 @@ records = [
         "externalUrl": "https://infolab.usc.edu/csci599/Fall2002/paper/I3_agrawal95modeling.pdf",
         "journal": "ICDE",
         "added": "2023-02-11"
+    },
+    {
+        "id": "agrawal1997warehouse",
+        "year": 1997,
+        "authors": ["Agrawal", "Abbadi", "Singh", "Yurek"],
+        "title": "Efficient View Maintenance at Data Warehouses",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/253260.253355",
+        "journal": "SIGMOD",
+        "added": "2021-07-23"
     },
     {
         "id": "appel1997shrinking",
@@ -1639,15 +1639,6 @@ records = [
         "added": "2021-08-07"
     },
     {
-        "id": "alhelw2015cte",
-        "year": 2015,
-        "authors": ["Al-Helw", "Raghavan", "Soliman", "Caragea", "Gu", "Petropoulos"],
-        "title": "Optimization of Common Table Expressions in MPP Database Systems",
-        "externalUrl": "http://www.vldb.org/pvldb/vol8/p1704-elhelw.pdf",
-        "journal": "VLDB",
-        "added": "2021-05-18"
-    },
-    {
         "id": "alexandrov2015implicit",
         "year": 2015,
         "authors": ["Alexandrov", "Kunft", "Katsifodimos", "Schüler", "Thamsen", "Kao", "Herb", "Markl"],
@@ -1655,6 +1646,15 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/2723372.2750543",
         "journal": "SIGMOD",
         "added": "2021-08-16"
+    },
+    {
+        "id": "alhelw2015cte",
+        "year": 2015,
+        "authors": ["Al-Helw", "Raghavan", "Soliman", "Caragea", "Gu", "Petropoulos"],
+        "title": "Optimization of Common Table Expressions in MPP Database Systems",
+        "externalUrl": "http://www.vldb.org/pvldb/vol8/p1704-elhelw.pdf",
+        "journal": "VLDB",
+        "added": "2021-05-18"
     },
     {
         "id": "aref2015logicblox",
@@ -2491,8 +2491,9 @@ ID_PATTERN = r'[a-z][a-z0-9]{0,39}'
 
 
 def sort_key(r):
-    return (r['year'], r['authors'][0].lower() if r['authors'] else '',
-            r['title'].lower())
+    """Records are sorted by year, then id. The id is unique and does not
+    change, so a record does not move when its title is corrected."""
+    return (r['year'], r['id'])
 
 
 def normalize_title(t):
