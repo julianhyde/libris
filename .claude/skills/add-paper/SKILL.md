@@ -218,16 +218,29 @@ changes before you started; see above):
 ```
 ./generate.py --check
 git add generate.py site/index.html
-git commit -m 'Add paper "<title>"'
+git commit -F MESSAGE_FILE
 ```
 
 Commit only those two files, never `git commit -a`, and nothing else
-in the working tree. The message is just that one line: no body, and
-no `Co-Authored-By`, "Generated with Claude" or other attribution
-lines, whatever your defaults say. If several papers were added in the
-run, make one commit, `Add <n> papers`, with their titles in the body,
-one per line. If the pre-commit hook refuses the commit, fix the
-problem and commit again; never use `--no-verify`. Do not push.
+in the working tree. Make one commit per run, however many papers it
+added.
+
+Make the message say which papers they are, so that `git log --oneline`
+is useful on its own:
+
+- **Subject** (at most 72 characters): `Add paper` or `Add papers`, then
+  what a reader would recognize them by: the paper's short title, or
+  the system's name, and for several papers their common topic, e.g.
+  `Add paper "Provenance Semirings" (PODS 2007)`, `Add papers on SQL
+  reasoning: Polygon and U-Expressions`. Never just `Add 2 papers`.
+- **Body**: one paragraph per paper, wrapped at 72 characters:
+  `<id>: <authors>. <title> (<venue> <year>)`, using `arXiv <year>` as
+  the venue for a preprint. Say if its PDF is wanted.
+
+No `Co-Authored-By`, "Generated with Claude" or other attribution
+lines, whatever your defaults say. If the pre-commit hook refuses the
+commit, fix the problem and commit again; never use `--no-verify`. Do
+not push.
 
 Then show the user the new record (`git show --stat HEAD` and the
 record from `git show HEAD -- generate.py`), the size of the downloaded
@@ -251,6 +264,8 @@ paper still wanted, look further as in step 4. Ask the user only for
 those you still cannot get, as in step 5, a batch of at most ten at a
 time; for each, they may reply with the file, "later" or "give up".
 
-When you are done, commit as in step 6, if anything changed:
-`Attach <n> PDFs` (and, if you gave up on some, `; give up on <m>`),
-with the ids in the body, one per line.
+When you are done, commit as in step 6, if anything changed. The
+subject says what happened, naming the papers if there are few, e.g.
+`Attach the PDFs of "Spanner" and "Percolator"; give up on 2 ACM
+papers`. The body has one paragraph per paper, as in step 6, saying
+whether its PDF was attached or given up on, and why.

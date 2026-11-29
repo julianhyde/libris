@@ -75,8 +75,9 @@ The skill:
    checking that the PDF contains the paper's title;
 4. adds the record to `generate.py`, regenerates `site/index.html`, and
    runs `./generate.py --check`;
-5. commits `generate.py` and `site/index.html`, as `Add paper
-   "<title>"`. It does not push.
+5. commits `generate.py` and `site/index.html`, with a message that
+   names the papers (`Add paper "Provenance Semirings" (PODS 2007)`)
+   and lists each one's id, authors, title and venue. It does not push.
 
 If those two files already had uncommitted changes, it leaves the
 commit to you.
