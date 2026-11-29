@@ -104,6 +104,7 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -428,10 +429,10 @@ records = [
         "year": 1992,
         "authors": ["Petterson"],
         "title": "A Term Pattern-Match Compiler Inspired by Finite Automata Theory",
+        "file": "1992-cc-petterson-term-pattern-match-compiler.pdf",
         "externalUrl": "https://www.classes.cs.uchicago.edu/archive/2011/spring/22620-1/papers/pettersson92.pdf",
         "journal": "CC",
-        "added": "2025-08-01",
-        "pdf": "wanted"
+        "added": "2025-08-01"
     },
     {
         "year": 1992,
@@ -1467,10 +1468,10 @@ records = [
         "year": 2012,
         "authors": ["Ngo", "Porat", "Re", "Rudra"],
         "title": "Worst-case Optimal Join Algorithms",
+        "file": "2012-pods-ngo-worst-case-optimal-join.pdf",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3180143",
         "journal": "PODS",
-        "added": "2024-06-15",
-        "pdf": "wanted"
+        "added": "2024-06-15"
     },
     {
         "year": 2013,
@@ -1534,10 +1535,10 @@ records = [
         "year": 2014,
         "authors": ["Ileana", "Cautis", "Deutsch", "Katsis"],
         "title": "Complete yet practical search for minimal query reformulations under constraints",
+        "file": "2014-sigmod-ileana-complete-yet-practical-search.pdf",
         "externalUrl": "http://cseweb.ucsd.edu/~ikatsis/publications/sigmod14.pdf",
         "journal": "SIGMOD",
-        "added": "2021-03-17",
-        "pdf": "wanted"
+        "added": "2021-03-17"
     },
     {
         "year": 2014,
@@ -1703,10 +1704,10 @@ records = [
         "year": 2016,
         "authors": ["Camacho-rodriguez", "Colazzo", "Herschel", "Manolescu", "Chowdury"],
         "title": "PigReuse: A Reuse-based Optimizer for Pig Latin",
+        "file": "2016-cikm-camacho-rodriguez-pigreuse-reuse-based-optimizer.pdf",
         "externalUrl": "https://inria.hal.science/hal-01353891/document",
         "journal": "CIKM",
-        "added": "2024-01-08",
-        "pdf": "wanted"
+        "added": "2024-01-08"
     },
     {
         "year": 2016,
@@ -2126,10 +2127,10 @@ records = [
         "year": 2022,
         "authors": ["Zhang", "Wang", "Willsey", "Tatlock"],
         "title": "Relational E-matching",
+        "file": "2022-popl-zhang-relational-e-matching.pdf",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3498696",
         "journal": "POPL",
-        "added": "2024-06-18",
-        "pdf": "wanted"
+        "added": "2024-06-18"
     },
     {
         "year": 2023,
@@ -2144,10 +2145,10 @@ records = [
         "year": 2023,
         "authors": ["Bhanuka", "Parreaux", "Binder", "Brachthäuser"],
         "title": "Getting into the Flow: Towards Better Type Error Messages for Constraint-Based Type Inference",
+        "file": "2023-oopsla-bhanuka-getting-into-flow-better.pdf",
         "externalUrl": "https://doi.org/10.1145/3622812",
         "journal": "OOPSLA",
-        "added": "2025-07-22",
-        "pdf": "wanted"
+        "added": "2025-07-22"
     },
     {
         "year": 2023,
@@ -2162,10 +2163,10 @@ records = [
         "year": 2023,
         "authors": ["Hellerstein", "Laddad", "Milano", "Power", "Samuel"],
         "title": "Invited Paper: Initial Steps Toward a Compiler for Distributed Programs",
+        "file": "2023-applied-hellerstein-invited-paper-initial-steps.pdf",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3584684.3597272",
         "journal": "ApPLIED",
-        "added": "2024-09-16",
-        "pdf": "wanted"
+        "added": "2024-09-16"
     },
     {
         "year": 2023,
@@ -2242,10 +2243,10 @@ records = [
         "year": 2024,
         "authors": ["Hyde", "Fremlin"],
         "title": "Measures in SQL",
+        "file": "2024-sigmod-hyde-measures-sql.pdf",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3626246.3653374",
         "journal": "SIGMOD",
-        "added": "2024-06-18",
-        "pdf": "wanted"
+        "added": "2024-06-18"
     },
     {
         "year": 2024,
@@ -2321,10 +2322,10 @@ records = [
         "year": 2024,
         "authors": ["Segeljakt", "Haridi", "Carbone"],
         "title": "AquaLang: A Dataflow Programming Language",
+        "file": "2024-debs-segeljakt-aqualang-dataflow-programming-language.pdf",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3629104.3666030",
         "journal": "DEBS",
-        "added": "2024-09-13",
-        "pdf": "wanted"
+        "added": "2024-09-13"
     },
     {
         "year": 2024,
@@ -2727,7 +2728,7 @@ def fetch_pdf(r, given=None):
                                f'contain the title (scanned, or the wrong '
                                f'paper?)')
                 continue
-            os.replace(path, os.path.join(CACHE, name))
+            shutil.move(path, os.path.join(CACHE, name))
             r['file'] = name
             r.pop('pdf', None)
             r.pop('pdfNote', None)
