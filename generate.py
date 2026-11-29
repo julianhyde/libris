@@ -1,5 +1,19 @@
 #!/usr/bin/env python3
 #
+# Copyright 2017-2026 Julian Hyde
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 # Libris: Julian Hyde's personal library of papers.
 #
 # This file is the database. The list of records between the BEGIN
@@ -8,31 +22,33 @@
 # that form if you edit it by hand.
 #
 # Usage:
-#   ./generate.py              Regenerate index.html.
+#   ./generate.py              Regenerate site/index.html.
 #   ./generate.py --check      Validate the records, check that
-#                              index.html is up to date, and report
+#                              site/index.html is up to date and that
+#                              site/ holds nothing else, and report
 #                              records whose file is not in the cache.
 #   ./generate.py --add JSON   Add a record (a JSON object), rewrite
-#                              this file and regenerate index.html.
+#                              this file and regenerate
+#                              site/index.html.
 #   ./generate.py --add JSON --download URL
 #                              As --add, and first download URL to
-#                              cache/<file>. The record must have
+#                              site/cache/<file>. The record must have
 #                              "file". Fails unless the result is a PDF.
 #   ./generate.py --missing    List records that have no PDF: no "file",
-#                              or a "file" that is not in cache/.
+#                              or a "file" that is not in site/cache/.
 #   ./generate.py --attach KEY PATH
-#                              Copy the PDF at PATH into cache/ for the
-#                              record whose title, file or externalUrl is
+#                              Copy the PDF at PATH into site/cache/ for
+#                              the record whose title, file or externalUrl is
 #                              KEY, setting its "file" if it has none,
-#                              and regenerate index.html. Fails unless
-#                              PATH is a PDF.
+#                              and regenerate site/index.html. Fails
+#                              unless PATH is a PDF.
 #   ./generate.py --format     Rewrite the records in canonical form.
 #
 # Fields of a record:
 #   year             int, required. Year of publication.
 #   authors          list of str, required. Surnames, in order.
 #   title            str, required.
-#   file             str, optional. Name of the PDF in cache/, by the
+#   file             str, optional. Name of the PDF in site/cache/, by the
 #                    convention YYYY-venue-author-slug.pdf.
 #   externalUrl      str, optional. Where the paper came from: a DOI
 #                    link, arXiv, or the publisher's or author's page.
@@ -40,8 +56,10 @@
 #   journal          str, optional. Venue, e.g. "SIGMOD", "VLDB".
 #   added            str, required. Date added, YYYY-MM-DD.
 #
-# The cache/ directory holds the PDFs. It is not in git. index.html
-# is in git, because the sandbox on marmite serves it directly.
+# Only site/ is served (on marmite, by Tomcat). It holds index.html,
+# which is in git, and cache/, the PDFs, which is not. Nothing else
+# may go in site/: --check fails if it does, so that scripts and other
+# private files are never served.
 #
 import datetime
 import html
@@ -2309,8 +2327,11 @@ records = [
 # END RECORDS
 
 DIR = os.path.dirname(os.path.abspath(__file__))
-CACHE = os.path.join(DIR, 'cache')
-INDEX = os.path.join(DIR, 'index.html')
+SITE = os.path.join(DIR, 'site')
+CACHE = os.path.join(SITE, 'cache')
+INDEX = os.path.join(SITE, 'index.html')
+# The only entries allowed in site/.
+SITE_ENTRIES = {'index.html', 'cache'}
 SELF = os.path.abspath(__file__)
 
 FIELDS = ['year', 'authors', 'title', 'file', 'externalUrl',
@@ -2522,11 +2543,10 @@ def main(args):
         if errors:
             die(errors)
         write_index(records)
-        print(f'Wrote index.html ({len(records)} papers)')
+        print(f'Wrote site/index.html ({len(records)} papers)')
     elif args == ['--check']:
         errors = validate(records)
-        if format_records(records) != format_records(
-                sorted(records, key=sort_key)):
+        if records != sorted(records, key=sort_key):
             errors.append('records are not sorted; run ./generate.py '
                           '--format')
         try:
@@ -2535,7 +2555,13 @@ def main(args):
         except FileNotFoundError:
             current = None
         if current != render(records):
-            errors.append('index.html is out of date; run ./generate.py')
+            errors.append('site/index.html is out of date; run '
+                          './generate.py')
+        extra = sorted(set(os.listdir(SITE)) - SITE_ENTRIES)
+        if extra:
+            errors.append(f'site/ is served, so it may hold only '
+                          f'index.html and cache/; remove '
+                          f'{", ".join(extra)}')
         if errors:
             die(errors)
         if os.path.isdir(CACHE):
@@ -2544,10 +2570,10 @@ def main(args):
                        and not os.path.exists(os.path.join(CACHE,
                                                            r['file']))]
             for m in missing[:5]:
-                print(f'warning: cache/{m} is missing', file=sys.stderr)
+                print(f'warning: site/cache/{m} is missing', file=sys.stderr)
             if len(missing) > 5:
                 print(f'warning: ... and {len(missing) - 5} more files '
-                      f'missing from cache/', file=sys.stderr)
+                      f'missing from site/cache/', file=sys.stderr)
         print(f'OK ({len(records)} papers)')
     elif args == ['--format']:
         write_records(records)
@@ -2576,8 +2602,8 @@ def main(args):
         os.replace(dest + '.part', dest)
         write_records(records)
         write_index(records)
-        print(f'Attached cache/{r["file"]} ({len(data)} bytes) to '
-              f'"{r["title"]}"; wrote index.html')
+        print(f'Attached site/cache/{r["file"]} ({len(data)} bytes) to '
+              f'"{r["title"]}"; wrote site/index.html')
     elif args and args[0] == '--add' and len(args) in (2, 4):
         r = json.loads(args[1])
         r.setdefault('added', datetime.date.today().isoformat())
@@ -2590,14 +2616,14 @@ def main(args):
                 die(['--download requires a record with "file"'])
             os.makedirs(CACHE, exist_ok=True)
             n = download(args[3], os.path.join(CACHE, r['file']))
-            print(f'Downloaded cache/{r["file"]} ({n} bytes)')
+            print(f'Downloaded site/cache/{r["file"]} ({n} bytes)')
         elif r.get('file') and not os.path.exists(
                 os.path.join(CACHE, r['file'])):
-            die([f'cache/{r["file"]} does not exist; download it or '
+            die([f'site/cache/{r["file"]} does not exist; download it or '
                  f'omit "file"'])
         write_records(recs)
         write_index(recs)
-        print(f'Added "{r["title"]}"; wrote index.html '
+        print(f'Added "{r["title"]}"; wrote site/index.html '
               f'({len(recs)} papers)')
     else:
         print('usage: ./generate.py [--check | --format | --missing | '

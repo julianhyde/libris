@@ -1,6 +1,6 @@
 ---
 name: add-paper
-description: Add a paper to Libris, Julian's library of papers. Given a URL, DOI, arXiv id or title, it finds the paper's metadata, downloads the PDF to cache/, adds a record to the database in generate.py and regenerates index.html. Use when the user asks to add, file or save a paper in this repository.
+description: Add a paper to Libris, Julian's library of papers. Given a URL, DOI, arXiv id or title, it finds the paper's metadata, downloads the PDF to site/cache/, adds a record to the database in generate.py and regenerates site/index.html. Use when the user asks to add, file or save a paper in this repository.
 argument-hint: <url | doi | arXiv id | title> [notes]
 ---
 
@@ -9,7 +9,7 @@ argument-hint: <url | doi | arXiv id | title> [notes]
 The database is the `records` list in `generate.py`; the comment at the
 top of that file defines the fields. Never edit the list by hand for an
 addition: use `./generate.py --add`, which validates the record, keeps
-the list sorted, and regenerates `index.html`. Run everything from the
+the list sorted, and regenerates `site/index.html`. Run everything from the
 repository root.
 
 The input is `$ARGUMENTS`. It may name several papers; add each in turn.
@@ -85,7 +85,7 @@ login page. Then:
 2. If there is none, add the record without `file` and without
    `--download`, then ask the user for the PDF (step 5).
 
-Never add a `file` whose PDF is not in `cache/`.
+Never add a `file` whose PDF is not in `site/cache/`.
 
 ## 5. Ask the user for a PDF you could not download
 
@@ -125,8 +125,8 @@ Then:
 ./generate.py --attach '<exact title>' PATH
 ```
 
-This copies the PDF into `cache/`, names it by the convention if the
-record has no `file` yet, and regenerates `index.html`. Do not delete
+This copies the PDF into `site/cache/`, names it by the convention if the
+record has no `file` yet, and regenerates `site/index.html`. Do not delete
 the user's copy.
 
 ## 6. Check and report
@@ -140,7 +140,9 @@ Show the user the new record (from `git diff generate.py`) and the
 size of the downloaded PDF. Do not commit unless the user asks; when
 they do, a message like `Add paper "<title>"` is the convention.
 
-`cache/` is not in git. Never `git add` anything under it.
+`site/cache/` is not in git. Never `git add` anything under it. Never put
+anything else in `site/`: it is served to the world, and `--check`
+fails if `site/` holds anything but `index.html` and `cache/`.
 
 ## Working through the backlog
 
