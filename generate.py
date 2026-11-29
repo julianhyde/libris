@@ -59,8 +59,13 @@
 #   ./generate.py --missing    List the wanted PDFs, oldest first, and
 #                              the records whose file is not in
 #                              site/cache/.
-#   ./generate.py --id JSON    Print the id that --add would give the
-#                              record.
+#   ./generate.py --id JSON    Print the id that --add would suggest for
+#                              the record.
+#   ./generate.py --rename OLD NEW
+#                              Change a paper's id from OLD to NEW,
+#                              renaming its file in site/cache/. Do this
+#                              only before the id has been published:
+#                              afterwards it breaks links.
 #   ./generate.py --format     Rewrite the records in canonical form.
 #
 # Fields of a record:
@@ -69,6 +74,8 @@
 #   year             int, required. Year of publication.
 #   authors          list of str, required. Surnames, in order.
 #   title            str, required.
+#                    (No string may have leading, trailing or doubled
+#                    spaces; --add tidies them.)
 #   format           str, optional. Extension of the file in
 #                    site/cache/ if it is not "pdf", e.g. "ps.gz".
 #   externalUrl      str, optional. Where the paper came from: a DOI
@@ -88,10 +95,14 @@
 # title, lower case, letters and digits only, e.g. codd1970relational.
 # If that is taken, the next significant word is added
 # (graefe1993volcanooptimizer); if that is taken too, a letter
-# (graefe1993volcanoa). An id is given when a paper is added and is then
-# never changed, even if the author, year or title is corrected, because
-# it names the file and appears in URLs (site/cache/<id>.pdf and
-# index.html#<id>).
+# (graefe1993volcanoa). That is only a suggestion: when the first
+# significant word says little (ceri1989you), a better word, such as the
+# name of the system or the paper's nickname, makes a better id
+# (ceri1989datalog), and --add takes an "id" if the record has one. An
+# id is fixed once it has been published, even if the author, year or
+# title is corrected, because it names the file and appears in URLs
+# (site/cache/<id>.pdf and index.html#<id>); before that, --rename can
+# change it.
 #
 # Finding PDFs: the candidates are, in order, the URL given, the arXiv
 # PDF (if externalUrl is on arXiv), the open-access copies that OpenAlex
@@ -344,7 +355,7 @@ records = [
         "id": "ganski1987optimization",
         "year": 1987,
         "authors": ["Ganski", "Wong"],
-        "title": "Optimization  of Nested SQL Queries Revisited",
+        "title": "Optimization of Nested SQL Queries Revisited",
         "added": "2017-03-18"
     },
     {
@@ -2548,6 +2559,14 @@ def find_record(recs, key):
     return found[0]
 
 
+def tidy(r):
+    """Removes leading, trailing and doubled spaces from r's strings."""
+    def t(v):
+        return re.sub(r'\s+', ' ', v).strip() if isinstance(v, str) else v
+    for k, v in r.items():
+        r[k] = [t(x) for x in v] if isinstance(v, list) else t(v)
+
+
 def validate(recs):
     """Returns a list of error messages."""
     errors = []
@@ -2573,6 +2592,11 @@ def validate(recs):
             if k in r and not (isinstance(r[k], str) and r[k]):
                 errors.append(f'{name}: {k} must be a non-empty string '
                               f'(omit it if unknown)')
+        for k, v in r.items():
+            for x in (v if isinstance(v, list) else [v]):
+                if isinstance(x, str) and re.sub(r'\s+', ' ', x).strip() != x:
+                    errors.append(f'{name}: {k} has leading, trailing or '
+                                  f'doubled spaces: {x!r}')
         i = r.get('id')
         if isinstance(i, str):
             if not re.fullmatch(ID_PATTERN, i):
@@ -2907,6 +2931,22 @@ def main(args):
     elif args and args[0] == '--id' and len(args) == 2:
         r = json.loads(args[1])
         print(r.get('id') or make_id(r, {x['id'] for x in records}))
+    elif args and args[0] == '--rename' and len(args) == 3:
+        r = find_record(records, args[1])
+        old, new = r['id'], args[2]
+        old_file = file_name(r)
+        r['id'] = new
+        errors = validate(records)
+        if errors:
+            die(errors)
+        old_path = os.path.join(CACHE, old_file)
+        new_path = os.path.join(CACHE, file_name(r))
+        if os.path.exists(new_path):
+            die([f'site/cache/{file_name(r)} already exists'])
+        if os.path.exists(old_path):
+            os.rename(old_path, new_path)
+        save(records)
+        print(f'Renamed {old} to {new}')
     elif args and args[0] == '--give-up' and len(args) in (2, 3):
         r = find_record(records, args[1])
         if has_file(r):
@@ -2939,6 +2979,7 @@ def main(args):
         if len(args) == 4 and args[2] != '--download':
             die(['usage: --add JSON [--download URL]'])
         r = json.loads(args[1])
+        tidy(r)
         r.setdefault('added', datetime.date.today().isoformat())
         if 'authors' in r and 'title' in r and 'year' in r:
             r.setdefault('id', make_id(r, {x['id'] for x in records}))
@@ -2985,7 +3026,8 @@ def main(args):
         print(f'Found {found} of {len(w)} wanted PDFs', file=sys.stderr)
     else:
         print('usage: ./generate.py [--check | --format | --missing | '
-              '--id JSON | --add JSON [--download URL] | '
+              '--id JSON | --rename OLD NEW | '
+              '--add JSON [--download URL] | '
               '--fetch KEY [URL] | --fetch-wanted | --attach KEY PATH | '
               '--give-up KEY [REASON]]\n'
               'See the comment at the top of generate.py.',

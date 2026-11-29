@@ -15,11 +15,11 @@ repository root.
 The input is `$ARGUMENTS`. It may name several papers; add each in turn.
 
 Every paper has an **id** such as `codd1970relational`: the first
-author's surname, the year, and the first significant word of the
-title. The script makes it when the paper is added, and it is never
-changed afterwards. It names the PDF (`site/cache/<id>.pdf`) and is
-the best way to refer to a paper in commands (`KEY` below) and when
-talking to the user.
+author's surname, the year, and a word that says which paper it is. It
+names the PDF (`site/cache/<id>.pdf`) and the paper's anchor on the
+page, and is the best way to refer to a paper in commands (`KEY` below)
+and when talking to the user. The script suggests one; the user has the
+last word (step 3a). Once published, an id does not change.
 
 ## The PDF lifecycle
 
@@ -45,7 +45,10 @@ itself, and you look further if it fails (step 4).
 **Quick mode.** If the user says "quick", "later" or the like, do steps
 1 to 3 and run `./generate.py --add` as usual, so that the PDF is still
 downloaded if it can be found automatically; but if it cannot, do not
-search further or ask the user: say that its PDF is wanted.
+search further or ask the user: say that its PDF is wanted. In quick
+mode, do not ask about the id either: use your proposal from step 3a,
+and in the report say what it is and that the user can change it with
+`./generate.py --rename <id> <new>` before it is published.
 
 ## 1. Find the paper
 
@@ -92,10 +95,34 @@ to add a missing PDF or venue) instead of adding a new one.
   an unpublished preprint.
 - `externalUrl`: the stable link from step 1.
 - `presentationUrl`: only if the user gave slides.
-- `id`, `added` and `pdf` are filled in by the script; don't set them.
-  Get the authors and year right first, because the id is made from
-  them and never changes. (`./generate.py --id '<JSON>'` shows the id
-  a record would get.)
+- `added` and `pdf` are filled in by the script; don't set them.
+- `id`: see step 3a.
+
+## 3a. Choose the id
+
+Get the authors and year right first: the id is made from them. Then
+run `./generate.py --id '<record as JSON>'` for the script's suggestion,
+which is surname + year + the first title word that is not a stop word.
+
+Judge it. A good id makes a reader guess the paper. If the word the
+script chose says little (`ceri1989you`, `xu2015hey`, `liu2024framework`,
+`zhang2023better`), propose a better one instead: the name of the
+system or algorithm (`zhang2023egglog`, `huhtala1998tane`), the paper's
+nickname (`meijer1991bananas`), or its key topic word
+(`ceri1989datalog`, `shute2024pipe`). Keep the surname and year, use
+lower-case letters and digits only, and keep it short: one word after
+the year is usual, two at most (`ngo2012worstcase`).
+
+Unless in quick mode, show the user the paper and the id and let them
+override it, in one short message:
+
+> Adding **<title>** (<authors, abbreviated>, <venue> <year>) as
+> `<proposed id>`<, rather than the generated `<generated id>`, if
+> different>. OK, or another id?
+
+Use the id the user chooses (it must be unique; `--add` checks). Put it
+in the record as `"id"`. If several papers are being added, ask about
+all their ids in one message.
 
 ## 4. Add it, downloading the PDF
 
@@ -104,8 +131,8 @@ to add a missing PDF or venue) instead of adding a new one.
 ```
 
 Quote the JSON for the shell; if the title contains a single quote,
-write the JSON to a file and pass `"$(cat FILE)"`. The script prints the
-new paper's id.
+write the JSON to a file and pass `"$(cat FILE)"`. The script tidies
+stray spaces in the strings and prints the paper's id.
 
 Pass `--download` if you know where the PDF is (for an arXiv paper,
 `https://arxiv.org/pdf/ID`; for a PDF link the user gave, that link).

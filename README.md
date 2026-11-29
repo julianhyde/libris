@@ -44,13 +44,17 @@ paper came from.
 ## Ids
 
 Every paper has a short, unique id in the style of a Google Scholar
-BibTeX key: first author's surname, year, and first significant word
-of the title, e.g. `codd1970relational`, `selinger1979access`. If that
-is taken, the next title word is added (`codd1970relationalcompleteness`).
-The id is given when the paper is added and never changes, because it
-names the PDF (`cache/codd1970relational.pdf`) and the paper's anchor on
-the page (`index.html#codd1970relational`). Commands that take a paper
-accept its id.
+BibTeX key: first author's surname, year, and a word that identifies the
+paper, e.g. `codd1970relational`, `selinger1979access`,
+`meijer1991bananas`. It names the PDF (`cache/codd1970relational.pdf`)
+and the paper's anchor on the page (`index.html#codd1970relational`).
+Commands that take a paper accept its id.
+
+The script suggests an id from the first significant word of the title
+(`./generate.py --id JSON`); when that word says little, the add-paper
+skill proposes a better one, and you can override it. Once an id is
+published, don't change it: it is in URLs. Before then,
+`./generate.py --rename OLD NEW` changes it and renames the PDF.
 
 ## Adding a paper
 
