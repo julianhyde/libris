@@ -2159,6 +2159,14 @@ records = [
         "added": "2023-02-07"
     },
     {
+        "id": "gilray2022slog",
+        "year": 2022,
+        "authors": ["Gilray", "Sahebolamri", "Kumar", "Micinski"],
+        "title": "Higher-Order, Data-Parallel Structured Deduction",
+        "externalUrl": "https://arxiv.org/abs/2211.11573",
+        "added": "2026-11-29"
+    },
+    {
         "id": "hanus2022logic",
         "year": 2022,
         "authors": ["Hanus"],
