@@ -74,9 +74,12 @@ The skill:
    open-access copies that OpenAlex and Semantic Scholar know of, and
    checking that the PDF contains the paper's title;
 4. adds the record to `generate.py`, regenerates `site/index.html`, and
-   runs `./generate.py --check`.
+   runs `./generate.py --check`;
+5. commits `generate.py` and `site/index.html`, as `Add paper
+   "<title>"`. It does not push.
 
-Review the diff and commit it.
+If those two files already had uncommitted changes, it leaves the
+commit to you.
 
 If it cannot download the PDF (ACM, for one, refuses scripts), it looks
 further for an open copy, and failing that asks you to download it in

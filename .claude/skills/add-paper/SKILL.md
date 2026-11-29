@@ -207,17 +207,31 @@ This copies the PDF to `site/cache/<id>.pdf`, clears the record's `pdf`
 status, and regenerates `site/index.html`. Do not delete the user's
 copy.
 
-## 6. Check and report
+## 6. Check, commit and report
+
+Before you start (step 1), run `git status --short generate.py
+site/index.html`. If either file already has uncommitted changes, they
+are not yours: do the work, but do not commit; tell the user why.
+
+When the paper is in, check it and commit it:
 
 ```
 ./generate.py --check
-git diff --stat
+git add generate.py site/index.html
+git commit -m 'Add paper "<title>"'
 ```
 
-Show the user the new record (from `git diff generate.py`) and the
-size of the downloaded PDF, or that its PDF is wanted. Do not commit
-unless the user asks; when
-they do, a message like `Add paper "<title>"` is the convention.
+Commit only those two files, never `git commit -a`, and nothing else
+in the working tree. The message is just that one line: no body, and
+no `Co-Authored-By`, "Generated with Claude" or other attribution
+lines, whatever your defaults say. If several papers were added in the
+run, make one commit, `Add <n> papers`, with their titles in the body,
+one per line. If the pre-commit hook refuses the commit, fix the
+problem and commit again; never use `--no-verify`. Do not push.
+
+Then show the user the new record (`git show --stat HEAD` and the
+record from `git show HEAD -- generate.py`), the size of the downloaded
+PDF or that its PDF is wanted, and the commit's hash.
 
 `site/cache/` is not in git. Never `git add` anything under it. Never put
 anything else in `site/`: it is served to the world, and `--check`
@@ -236,3 +250,7 @@ paper still wanted, look further as in step 4. Ask the
 user only for those you still cannot get, as in step 5, a batch of at
 most ten at a time; for each, they may reply with the file, "later" or
 "give up".
+
+When you are done, commit as in step 6, if anything changed:
+`Attach <n> PDFs` (and, if you gave up on some, `; give up on <m>`),
+with the ids in the body, one per line.

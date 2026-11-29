@@ -40,7 +40,8 @@ To add a paper, start Claude Code in the sandbox and run:
 /add-paper https://arxiv.org/abs/2203.16684
 ```
 
-Then review the diff and commit it.
+It adds the paper, downloads its PDF if it can, regenerates the page
+and commits the change (but does not push).
 
 See [HOWTO.md](HOWTO.md) for how it all works: ids, adding papers with
 Claude or by hand, the PDF lifecycle, the commands, and serving the site.
