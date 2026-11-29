@@ -83,13 +83,49 @@ login page. Then:
    edition" links. Use it for `--download` but keep the DOI as
    `externalUrl`.
 2. If there is none, add the record without `file` and without
-   `--download`, and tell the user, so that they can download it
-   themselves and put it in `cache/`, then add `"file"` to the record
-   and run `./generate.py`.
+   `--download`, then ask the user for the PDF (step 5).
 
 Never add a `file` whose PDF is not in `cache/`.
 
-## 5. Check and report
+## 5. Ask the user for a PDF you could not download
+
+The user can usually get the PDF in their browser (they may have ACM
+or institutional access) when a script cannot. Ask, in one short
+message:
+
+> I couldn't download **<title>** (<year>): <reason, e.g. ACM returned
+> 403>. Could you download it from <link> and save it on marmite, say to
+> `~/Downloads`? Then reply with its path, or just "done". Say "skip"
+> to leave it without a PDF for now.
+
+Give the most useful link: the publisher's PDF link if there is one
+(for ACM, `https://dl.acm.org/doi/pdf/DOI`), otherwise `externalUrl`.
+If several papers in this run need a PDF, ask for them all in one
+message, as a numbered list.
+
+When the user replies:
+
+- **A path**: use it.
+- **"done"** without a path: look for the newest PDFs in `~/Downloads`
+  (`ls -t ~/Downloads/*.pdf | head`), and use the one whose first page
+  matches; if none do, ask for the path.
+- **"skip"**: leave the record without a PDF. `./generate.py --missing`
+  will list it later.
+
+Before you attach a file, check that it is the right paper: run
+`pdftotext -l 1 PATH - | head -20` and compare the title and authors
+with the record. If they do not match, say so and do not attach it.
+Then:
+
+```
+./generate.py --attach '<exact title>' PATH
+```
+
+This copies the PDF into `cache/`, names it by the convention if the
+record has no `file` yet, and regenerates `index.html`. Do not delete
+the user's copy.
+
+## 6. Check and report
 
 ```
 ./generate.py --check
@@ -101,3 +137,12 @@ size of the downloaded PDF. Do not commit unless the user asks; when
 they do, a message like `Add paper "<title>"` is the convention.
 
 `cache/` is not in git. Never `git add` anything under it.
+
+## Working through the backlog
+
+If `$ARGUMENTS` is `missing` (or the user asks to fill in missing
+PDFs), run `./generate.py --missing`. For each paper it lists, first try
+again to download it as in step 4 (look for an open copy), using
+`./generate.py --attach` on the file you downloaded to a temporary
+directory. Ask the user only for those you still cannot get, as in
+step 5, a batch of at most ten at a time.

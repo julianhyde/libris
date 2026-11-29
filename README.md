@@ -34,6 +34,14 @@ PDF to `cache/`, adds the record to `generate.py`, regenerates
 `index.html`, and runs `./generate.py --check`. Review the diff and
 commit it.
 
+If it cannot download the PDF (ACM, for one, refuses scripts), it asks
+you to download it in your browser and save it on marmite, for example
+in `~/Downloads`, then reply with the path or "done". It checks that the
+file is the right paper and attaches it with `./generate.py --attach`.
+
+`./generate.py --missing` lists the papers that have no PDF yet;
+`/add-paper missing` works through them.
+
 To do it by hand:
 
 ```

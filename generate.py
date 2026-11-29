@@ -18,6 +18,14 @@
 #                              As --add, and first download URL to
 #                              cache/<file>. The record must have
 #                              "file". Fails unless the result is a PDF.
+#   ./generate.py --missing    List records that have no PDF: no "file",
+#                              or a "file" that is not in cache/.
+#   ./generate.py --attach KEY PATH
+#                              Copy the PDF at PATH into cache/ for the
+#                              record whose title, file or externalUrl is
+#                              KEY, setting its "file" if it has none,
+#                              and regenerate index.html. Fails unless
+#                              PATH is a PDF.
 #   ./generate.py --format     Rewrite the records in canonical form.
 #
 # Fields of a record:
@@ -2319,6 +2327,43 @@ def normalize_title(t):
     return re.sub(r'[^a-z0-9]+', ' ', t.lower()).strip()
 
 
+STOP_WORDS = {'a', 'an', 'the', 'of', 'for', 'in', 'on', 'and', 'to',
+              'with', 'using', 'via', 'by', 'is', 'towards', 'toward'}
+
+
+def ascii_words(s):
+    import unicodedata
+    s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode()
+    return re.findall(r'[a-z0-9]+', s.lower())
+
+
+def default_file(r):
+    """Returns a file name by the convention YYYY-venue-author-slug.pdf."""
+    words = [w for w in ascii_words(r['title']) if w not in STOP_WORDS]
+    parts = ([str(r['year'])]
+             + ascii_words(r.get('journal', ''))[:1]
+             + ['-'.join(ascii_words(r['authors'][0]))]
+             + words[:4])
+    return '-'.join(p for p in parts if p) + '.pdf'
+
+
+def has_pdf(r):
+    return bool(r.get('file')) and os.path.exists(
+        os.path.join(CACHE, r['file']))
+
+
+def find_record(recs, key):
+    """Returns the record whose title, file or externalUrl is key."""
+    k = normalize_title(key)
+    found = [r for r in recs
+             if key in (r.get('file'), r.get('externalUrl'))
+             or normalize_title(r['title']) == k]
+    if len(found) != 1:
+        die([f'{len(found)} records match "{key}"; give the exact title, '
+             f'file or externalUrl'])
+    return found[0]
+
+
 def validate(recs):
     """Returns a list of error messages."""
     errors = []
@@ -2506,6 +2551,33 @@ def main(args):
         print(f'OK ({len(records)} papers)')
     elif args == ['--format']:
         write_records(records)
+    elif args == ['--missing']:
+        missing = [r for r in records if not has_pdf(r)]
+        for r in missing:
+            print(f'{r["year"]}  {r["title"]}')
+            print(f'      {r.get("externalUrl", "(no externalUrl)")}')
+        print(f'{len(missing)} of {len(records)} papers have no PDF',
+              file=sys.stderr)
+    elif args and args[0] == '--attach' and len(args) == 3:
+        r = find_record(records, args[1])
+        path = os.path.expanduser(args[2])
+        with open(path, 'rb') as f:
+            data = f.read()
+        if not data.startswith(b'%PDF'):
+            die([f'{path} is not a PDF'])
+        r.setdefault('file', default_file(r))
+        errors = validate(records)
+        if errors:
+            die(errors)
+        os.makedirs(CACHE, exist_ok=True)
+        dest = os.path.join(CACHE, r['file'])
+        with open(dest + '.part', 'wb') as f:
+            f.write(data)
+        os.replace(dest + '.part', dest)
+        write_records(records)
+        write_index(records)
+        print(f'Attached cache/{r["file"]} ({len(data)} bytes) to '
+              f'"{r["title"]}"; wrote index.html')
     elif args and args[0] == '--add' and len(args) in (2, 4):
         r = json.loads(args[1])
         r.setdefault('added', datetime.date.today().isoformat())
@@ -2528,9 +2600,10 @@ def main(args):
         print(f'Added "{r["title"]}"; wrote index.html '
               f'({len(recs)} papers)')
     else:
-        print('usage: ./generate.py [--check | --format | --add JSON '
-              '[--download URL]]\nSee the comment at the top of '
-              'generate.py.', file=sys.stderr)
+        print('usage: ./generate.py [--check | --format | --missing | '
+              '--add JSON [--download URL] | --attach KEY PATH]\n'
+              'See the comment at the top of generate.py.',
+              file=sys.stderr)
         sys.exit(2)
 
 
