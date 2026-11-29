@@ -2445,6 +2445,15 @@ records = [
         "added": "2025-11-17"
     },
     {
+        "id": "zhao2025polygon",
+        "year": 2025,
+        "authors": ["Zhao", "Wang", "Wang"],
+        "title": "Polygon: Symbolic Reasoning for SQL using Conflict-Driven Under-Approximation Search",
+        "externalUrl": "https://doi.org/10.1145/3729303",
+        "journal": "PLDI",
+        "added": "2026-11-29"
+    },
+    {
         "id": "aref2026rel",
         "year": 2026,
         "authors": ["Aref", "Guagliardo", "Kastrinis", "Libkin", "Marsault", "Martens", "McGrath", "Murlak", "Nystrom", "Peterfreund", "Rogers", "Sirangelo", "Vrgoč", "Zhao", "Zreika"],
@@ -2459,6 +2468,14 @@ records = [
         "title": "DeQL: A Decision Query Language for Prescriptive Analytics over Relational Data",
         "externalUrl": "https://arxiv.org/pdf/2606.19751",
         "added": "2026-11-12"
+    },
+    {
+        "id": "ding2026uexpressions",
+        "year": 2026,
+        "authors": ["Ding", "Wang", "Jiang", "Chen", "Li", "Piskac"],
+        "title": "Bound to be Complete: Efficient Verification for SQL Equivalence via U-Expressions",
+        "externalUrl": "https://arxiv.org/abs/2611.28516",
+        "added": "2026-11-29"
     },
     {
         "id": "shute2026semantic",
