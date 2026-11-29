@@ -26,7 +26,7 @@ Served at <http://www.hydromatic.net/libris/>.
 | Path | What it is | In git? | Served? |
 | --- | --- | --- | --- |
 | `site/index.html` | The generated page | yes | yes |
-| `site/cache/` | The PDFs, one per record that has a `file` | **no** | yes |
+| `site/cache/` | The PDFs, named `<id>.pdf` | **no** | yes |
 | `generate.py` | The database (the `records` list) and the page generator | yes | no |
 | `.claude/skills/add-paper/` | Claude skill that adds a paper | yes | no |
 | `hooks/pre-commit` | Runs `./generate.py --check` | yes | no |
@@ -40,6 +40,17 @@ private files are never served.
 The PDFs are not in git because most of them are copyrighted by
 their publishers. Each record keeps an `externalUrl` saying where the
 paper came from.
+
+## Ids
+
+Every paper has a short, unique id in the style of a Google Scholar
+BibTeX key: first author's surname, year, and first significant word
+of the title, e.g. `codd1970relational`, `selinger1979access`. If that
+is taken, the next title word is added (`codd1970relationalcompleteness`).
+The id is given when the paper is added and never changes, because it
+names the PDF (`cache/codd1970relational.pdf`) and the paper's anchor on
+the page (`index.html#codd1970relational`). Commands that take a paper
+accept its id.
 
 ## Adding a paper
 
@@ -80,14 +91,16 @@ other options.
 
 ### The PDF lifecycle
 
-Each record either has a `file`, or a `pdf` status of `wanted` (still
-to be found) or `unavailable` (given up, with a `pdfNote` saying why).
+A record either has its PDF (`site/cache/<id>.pdf`), or a `pdf`
+status of `wanted` (still to be found) or `unavailable` (given up, with a
+`pdfNote` saying why).
 
 * A wanted PDF is **overdue** 14 days after the paper was added. The
   pre-commit hook (`./generate.py --check`) reminds you of overdue PDFs
   on every commit.
 * `./generate.py --missing` lists the wanted PDFs, oldest first, with
   their age; `/add-paper missing` works through them.
+* `KEY` is a paper's id (or its exact title, or its `externalUrl`).
 * `./generate.py --fetch KEY [URL]` looks for a wanted PDF again, and
   `./generate.py --fetch-wanted` does so for all of them.
 * `./generate.py --attach KEY PATH` attaches a PDF and clears the

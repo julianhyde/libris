@@ -14,15 +14,22 @@ repository root.
 
 The input is `$ARGUMENTS`. It may name several papers; add each in turn.
 
+Every paper has an **id** such as `codd1970relational`: the first
+author's surname, the year, and the first significant word of the
+title. The script makes it when the paper is added, and it is never
+changed afterwards. It names the PDF (`site/cache/<id>.pdf`) and is
+the best way to refer to a paper in commands (`KEY` below) and when
+talking to the user.
+
 ## The PDF lifecycle
 
-Every record either has a `file` (its PDF is in `site/cache/`) or a
-`pdf` status:
+A record with no `pdf` status has its PDF, `site/cache/<id>.pdf`.
+Otherwise its `pdf` status says why not:
 
 | State | Record | How it gets there |
 | --- | --- | --- |
-| have it | `"file": "…pdf"` | `--add … --download URL`, or `--attach` |
-| wanted | `"pdf": "wanted"` | `--add` without a file (the default) |
+| have it | no `pdf` field | `--add` when the PDF is found, `--fetch`, or `--attach` |
+| wanted | `"pdf": "wanted"` | `--add` when the PDF is not found |
 | unavailable | `"pdf": "unavailable"`, `"pdfNote": "why"` | `--give-up KEY REASON` |
 
 A wanted PDF is *overdue* 14 days after the paper was added.
@@ -85,11 +92,10 @@ to add a missing PDF or venue) instead of adding a new one.
   an unpublished preprint.
 - `externalUrl`: the stable link from step 1.
 - `presentationUrl`: only if the user gave slides.
-- `file`: `YYYY-venue-firstauthor-short-slug.pdf`, lower case, words
-  joined with hyphens; leave out the venue if there is none. Examples
-  from the library: `1991-graefe-mckenna-volcano-optimizer-generator.pdf`,
-  `1995-vldb-yan-larson-eager-and-lazy-aggregation.pdf`.
-- `added` is filled in with today's date; don't set it.
+- `id`, `added` and `pdf` are filled in by the script; don't set them.
+  Get the authors and year right first, because the id is made from
+  them and never changes. (`./generate.py --id '<JSON>'` shows the id
+  a record would get.)
 
 ## 4. Add it, downloading the PDF
 
@@ -98,9 +104,8 @@ to add a missing PDF or venue) instead of adding a new one.
 ```
 
 Quote the JSON for the shell; if the title contains a single quote,
-write the JSON to a file and pass `"$(cat FILE)"`. Leave `file` out
-unless you want a particular name; the script names it by the
-convention.
+write the JSON to a file and pass `"$(cat FILE)"`. The script prints the
+new paper's id.
 
 Pass `--download` if you know where the PDF is (for an arXiv paper,
 `https://arxiv.org/pdf/ID`; for a PDF link the user gave, that link).
@@ -120,7 +125,7 @@ not ask for quick mode:
    "pdf"; try the authors' home pages, the venue's open-access
    proceedings, DBLP's "electronic edition" links, institutional
    repositories (HAL, DSpace, arXiv). Try each likely link with
-   `./generate.py --fetch '<exact title>' '<URL>'`, which checks it as
+   `./generate.py --fetch <id> '<URL>'`, which checks it as
    above and attaches it.
 2. If the script says a PDF does not contain the title, it may be a
    scan with no text layer. Download it to a temporary directory,
@@ -128,7 +133,8 @@ not ask for quick mode:
    and if it is the right paper, `./generate.py --attach` it.
 3. If you still have nothing, ask the user for the PDF (step 5).
 
-Never add a `file` whose PDF is not in `site/cache/`.
+Never put anything in `site/cache/` yourself; use `--fetch` or
+`--attach`.
 
 ## 5. Ask the user for a PDF you could not download
 
@@ -159,7 +165,7 @@ When the user replies:
 - **"later"** (or "skip"): leave it wanted. Tell the user it will be
   overdue on <added + 14 days>, and that the commit hook and
   `/add-paper missing` will remind them.
-- **"give up"**: run `./generate.py --give-up '<exact title>' '<reason>'`,
+- **"give up"**: run `./generate.py --give-up <id> '<reason>'`,
   where the reason says what you tried, e.g. `ACM only; no open copy`.
 
 Before you attach a file, check that it is the right paper: run
@@ -168,12 +174,12 @@ with the record. If they do not match, say so and do not attach it.
 Then:
 
 ```
-./generate.py --attach '<exact title>' PATH
+./generate.py --attach <id> PATH
 ```
 
-This copies the PDF into `site/cache/`, names it by the convention if the
-record has no `file` yet, and regenerates `site/index.html`. Do not delete
-the user's copy.
+This copies the PDF to `site/cache/<id>.pdf`, clears the record's `pdf`
+status, and regenerates `site/index.html`. Do not delete the user's
+copy.
 
 ## 6. Check and report
 
@@ -196,7 +202,7 @@ fails if `site/` holds anything but `index.html` and `cache/`.
 
 If `$ARGUMENTS` is `missing` (or the user asks to fill in missing
 PDFs), run `./generate.py --missing`. It lists the wanted PDFs, oldest
-first, marking the overdue ones; and any records whose `file` is not in
+first, marking the overdue ones; and any records whose file is not in
 `site/cache/` (restore those from another sandbox or download them
 again). Unavailable PDFs are not listed; the user has given up on them.
 
