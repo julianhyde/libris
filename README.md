@@ -61,8 +61,8 @@ you to download it in your browser and copy it to `/tmp` on marmite
 "done". It checks that the file is the right paper and attaches it with
 `./generate.py --attach`.
 
-`./generate.py --missing` lists the papers that have no PDF yet;
-`/add-paper missing` works through them.
+To add a paper fast and find the PDF later, say so: `/add-paper <url>
+quick`. The record gets `"pdf": "wanted"`.
 
 To do it by hand:
 
@@ -75,6 +75,19 @@ To do it by hand:
 
 See the comment at the top of `generate.py` for the fields and the
 other options.
+
+### The PDF lifecycle
+
+Each record either has a `file`, or a `pdf` status of `wanted` (still
+to be found) or `unavailable` (given up, with a `pdfNote` saying why).
+
+* A wanted PDF is **overdue** 14 days after the paper was added. The
+  pre-commit hook (`./generate.py --check`) reminds you of overdue PDFs
+  on every commit.
+* `./generate.py --missing` lists the wanted PDFs, oldest first, with
+  their age; `/add-paper missing` works through them.
+* `./generate.py --attach KEY PATH` attaches a PDF and clears the
+  status; `./generate.py --give-up KEY REASON` marks it unavailable.
 
 ## Setting up a sandbox
 

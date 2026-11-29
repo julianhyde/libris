@@ -1,7 +1,7 @@
 ---
 name: add-paper
 description: Add a paper to Libris, Julian's library of papers. Given a URL, DOI, arXiv id or title, it finds the paper's metadata, downloads the PDF to site/cache/, adds a record to the database in generate.py and regenerates site/index.html. Use when the user asks to add, file or save a paper in this repository.
-argument-hint: <url | doi | arXiv id | title> [notes]
+argument-hint: <url | doi | arXiv id | title> [quick] | missing
 ---
 
 # Add a paper to Libris
@@ -13,6 +13,29 @@ the list sorted, and regenerates `site/index.html`. Run everything from the
 repository root.
 
 The input is `$ARGUMENTS`. It may name several papers; add each in turn.
+
+## The PDF lifecycle
+
+Every record either has a `file` (its PDF is in `site/cache/`) or a
+`pdf` status:
+
+| State | Record | How it gets there |
+| --- | --- | --- |
+| have it | `"file": "…pdf"` | `--add … --download URL`, or `--attach` |
+| wanted | `"pdf": "wanted"` | `--add` without a file (the default) |
+| unavailable | `"pdf": "unavailable"`, `"pdfNote": "why"` | `--give-up KEY REASON` |
+
+A wanted PDF is *overdue* 14 days after the paper was added.
+`./generate.py --check`, which the pre-commit hook runs, prints a
+reminder of the overdue ones on every commit, and `./generate.py
+--missing` lists every wanted PDF with its age. A wanted PDF goes to
+"have it" with `--attach`, or is retired with `--give-up`; an
+unavailable one can still be attached later if a copy turns up.
+
+**Quick mode.** If the user says "quick", "no PDF", "later" or the like,
+do steps 1 to 3 but do not try to download anything or ask for the
+PDF: add the record without `file` (it becomes wanted) and say that it
+will be listed as wanted.
 
 ## 1. Find the paper
 
@@ -83,7 +106,8 @@ login page. Then:
    edition" links. Use it for `--download` but keep the DOI as
    `externalUrl`.
 2. If there is none, add the record without `file` and without
-   `--download`, then ask the user for the PDF (step 5).
+   `--download` (it is then `"pdf": "wanted"`), and ask the user for
+   the PDF (step 5).
 
 Never add a `file` whose PDF is not in `site/cache/`.
 
@@ -96,8 +120,8 @@ on marmite. Ask, in one short message:
 
 > I couldn't download **<title>** (<year>): <reason, e.g. ACM returned
 > 403>. Could you download it from <link> and put it in `/tmp` on
-> marmite? Then reply "done", or with its path. Say "skip" to leave it
-> without a PDF for now.
+> marmite? Then reply "done", or with its path. Say "later" to keep it
+> as wanted for now, or "give up" if there's no getting it.
 
 Give the most useful link: the publisher's PDF link if there is one
 (for ACM, `https://dl.acm.org/doi/pdf/DOI`), otherwise `externalUrl`.
@@ -113,8 +137,11 @@ When the user replies:
   such as `3629104.3666030.pdf`), and use the one whose first page
   matches. If several papers are outstanding, match each file to its
   paper by its first page. If none match, ask for the path.
-- **"skip"**: leave the record without a PDF. `./generate.py --missing`
-  will list it later.
+- **"later"** (or "skip"): leave it wanted. Tell the user it will be
+  overdue on <added + 14 days>, and that the commit hook and
+  `/add-paper missing` will remind them.
+- **"give up"**: run `./generate.py --give-up '<exact title>' '<reason>'`,
+  where the reason says what you tried, e.g. `ACM only; no open copy`.
 
 Before you attach a file, check that it is the right paper: run
 `pdftotext -l 1 PATH - | head -20` and compare the title and authors
@@ -137,7 +164,9 @@ git diff --stat
 ```
 
 Show the user the new record (from `git diff generate.py`) and the
-size of the downloaded PDF. Do not commit unless the user asks; when
+size of the downloaded PDF, or that its PDF is wanted. If `--check`
+printed a reminder of overdue PDFs, pass it on in one line, with the
+count, and offer `/add-paper missing`. Do not commit unless the user asks; when
 they do, a message like `Add paper "<title>"` is the convention.
 
 `site/cache/` is not in git. Never `git add` anything under it. Never put
@@ -147,8 +176,13 @@ fails if `site/` holds anything but `index.html` and `cache/`.
 ## Working through the backlog
 
 If `$ARGUMENTS` is `missing` (or the user asks to fill in missing
-PDFs), run `./generate.py --missing`. For each paper it lists, first try
-again to download it as in step 4 (look for an open copy), using
-`./generate.py --attach` on the file you downloaded to a temporary
-directory. Ask the user only for those you still cannot get, as in
-step 5, a batch of at most ten at a time.
+PDFs), run `./generate.py --missing`. It lists the wanted PDFs, oldest
+first, marking the overdue ones; and any records whose `file` is not in
+`site/cache/` (restore those from another sandbox or download them
+again). Unavailable PDFs are not listed; the user has given up on them.
+
+For each wanted paper, oldest first, first try again to download it as
+in step 4 (look for an open copy), using `./generate.py --attach` on the
+file you downloaded to a temporary directory. Ask the user only for
+those you still cannot get, as in step 5, a batch of at most ten at a
+time; for each, they may reply with the file, "later" or "give up".

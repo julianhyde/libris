@@ -34,14 +34,20 @@
 #                              As --add, and first download URL to
 #                              site/cache/<file>. The record must have
 #                              "file". Fails unless the result is a PDF.
-#   ./generate.py --missing    List records that have no PDF: no "file",
-#                              or a "file" that is not in site/cache/.
+#   ./generate.py --missing    List the papers whose PDF is wanted,
+#                              oldest first, and those whose "file" is
+#                              not in site/cache/.
 #   ./generate.py --attach KEY PATH
 #                              Copy the PDF at PATH into site/cache/ for
 #                              the record whose title, file or externalUrl is
-#                              KEY, setting its "file" if it has none,
-#                              and regenerate site/index.html. Fails
-#                              unless PATH is a PDF.
+#                              KEY, setting its "file" if it has none
+#                              and clearing "pdf", and regenerate
+#                              site/index.html. Fails unless PATH is a
+#                              PDF.
+#   ./generate.py --give-up KEY [REASON]
+#                              Mark the PDF of the record KEY as
+#                              unavailable, so that it is no longer
+#                              reported as wanted.
 #   ./generate.py --format     Rewrite the records in canonical form.
 #
 # Fields of a record:
@@ -55,6 +61,18 @@
 #   presentationUrl  str, optional. Slides.
 #   journal          str, optional. Venue, e.g. "SIGMOD", "VLDB".
 #   added            str, required. Date added, YYYY-MM-DD.
+#   pdf              str, required if and only if there is no "file":
+#                      "wanted"       the PDF is still to be found;
+#                      "unavailable"  we have given up looking.
+#   pdfNote          str, optional, only with "pdf". Why the PDF is
+#                    missing, e.g. "ACM only; no open copy".
+#
+# The PDF lifecycle: a paper is added with a "file" (its PDF is in
+# site/cache/), or, if the PDF cannot be got at once, with
+# "pdf": "wanted". A wanted PDF is overdue OVERDUE_DAYS after the paper
+# was added; --check warns about overdue PDFs, so the pre-commit hook
+# reminds you on every commit. --attach resolves it; --give-up retires
+# it as "unavailable".
 #
 # Only site/ is served (on marmite, by Tomcat). It holds index.html,
 # which is in git, and cache/, the PDFs, which is not. Nothing else
@@ -77,7 +95,8 @@ records = [
         "title": "LISP: A Programming System for Symbolic Manipulations",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/612201.612243",
         "journal": "ACM",
-        "added": "2025-07-30"
+        "added": "2025-07-30",
+        "pdf": "wanted"
     },
     {
         "year": 1960,
@@ -85,7 +104,8 @@ records = [
         "title": "Recursive Functions of Symbolic Expressions and Their Computation by Machine, Part I",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/367177.367199",
         "journal": "ACM",
-        "added": "2025-07-30"
+        "added": "2025-07-30",
+        "pdf": "wanted"
     },
     {
         "year": 1970,
@@ -108,7 +128,8 @@ records = [
         "title": "The String-to-String Correction Problem",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/321796.321811",
         "journal": "ACM",
-        "added": "2024-12-21"
+        "added": "2024-12-21",
+        "pdf": "wanted"
     },
     {
         "year": 1978,
@@ -116,7 +137,8 @@ records = [
         "title": "A Metalanguage for Interactive Proof in LCF",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/512760.512773",
         "journal": "POPL",
-        "added": "2025-10-27"
+        "added": "2025-10-27",
+        "pdf": "wanted"
     },
     {
         "year": 1978,
@@ -138,7 +160,8 @@ records = [
         "title": "Testing implications of data dependencies",
         "externalUrl": "https://dl.acm.org/doi/10.1145/320107.320115",
         "journal": "TODS",
-        "added": "2025-11-27"
+        "added": "2025-11-27",
+        "pdf": "wanted"
     },
     {
         "year": 1979,
@@ -155,7 +178,8 @@ records = [
         "title": "Incorporating computed relations in relational databases",
         "externalUrl": "https://dl.acm.org/doi/10.1145/582318.582345",
         "journal": "SIGMOD",
-        "added": "2025-11-27"
+        "added": "2025-11-27",
+        "pdf": "wanted"
     },
     {
         "year": 1982,
@@ -211,7 +235,8 @@ records = [
         "title": "Magic sets and other strange ways to implement logic programs",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/6012.15399",
         "journal": "PODS",
-        "added": "2025-12-21"
+        "added": "2025-12-21",
+        "pdf": "wanted"
     },
     {
         "year": 1986,
@@ -219,7 +244,8 @@ records = [
         "title": "Naive Evaluation of Recursively Defined Relations",
         "externalUrl": "https://doi.org/10.1007/978-1-4612-4980-1_17",
         "journal": "On Knowledge Base Systems",
-        "added": "2021-08-07"
+        "added": "2021-08-07",
+        "pdf": "wanted"
     },
     {
         "year": 1986,
@@ -372,7 +398,8 @@ records = [
         "title": "Type Inference in the Presence of Overloading, Subtyping and Recursive Types",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/141471.141540",
         "journal": "LISP/FP",
-        "added": "2025-03-19"
+        "added": "2025-03-19",
+        "pdf": "wanted"
     },
     {
         "year": 1992,
@@ -380,7 +407,8 @@ records = [
         "title": "A Term Pattern-Match Compiler Inspired by Finite Automata Theory",
         "externalUrl": "https://www.classes.cs.uchicago.edu/archive/2011/spring/22620-1/papers/pettersson92.pdf",
         "journal": "CC",
-        "added": "2025-08-01"
+        "added": "2025-08-01",
+        "pdf": "wanted"
     },
     {
         "year": 1992,
@@ -505,7 +533,8 @@ records = [
         "title": "A Second Look at Overloading",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/224164.224195",
         "journal": "FPCA",
-        "added": "2025-02-02"
+        "added": "2025-02-02",
+        "pdf": "wanted"
     },
     {
         "year": 1995,
@@ -640,7 +669,8 @@ records = [
         "title": "A Unified Computation Model for Functional and Logic Programming",
         "externalUrl": "https://doi.org/10.1145/263699.263710",
         "journal": "POPL",
-        "added": "2025-12-23"
+        "added": "2025-12-23",
+        "pdf": "wanted"
     },
     {
         "year": 1997,
@@ -756,7 +786,8 @@ records = [
         "title": "Eddies: Continuously Adaptive Query Processing",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/342009.335420",
         "journal": "SIGMOD",
-        "added": "2024-05-29"
+        "added": "2024-05-29",
+        "pdf": "wanted"
     },
     {
         "year": 2000,
@@ -772,7 +803,8 @@ records = [
         "title": "Optimizing Object Queries Using an Effective Calculus",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/377674.377676",
         "journal": "TODS",
-        "added": "2025-06-22"
+        "added": "2025-06-22",
+        "pdf": "wanted"
     },
     {
         "year": 2000,
@@ -780,7 +812,8 @@ records = [
         "title": "Implicit Parameters: Dynamic Scoping with Static Types",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/325694.325708",
         "journal": "POPL",
-        "added": "2026-06-22"
+        "added": "2026-06-22",
+        "pdf": "wanted"
     },
     {
         "year": 2000,
@@ -828,7 +861,8 @@ records = [
         "authors": ["Abramov", "Glück"],
         "title": "The universal resolving algorithm and its correctness: inverse computation in a functional language",
         "externalUrl": "https://doi.org/10.1016/S0167-6423(02)00023-0",
-        "added": "2025-12-11"
+        "added": "2025-12-11",
+        "pdf": "wanted"
     },
     {
         "year": 2002,
@@ -916,7 +950,8 @@ records = [
         "title": "A new one-pass transformation into monadic normal form",
         "externalUrl": "https://dl.acm.org/doi/10.5555/1765931.1765939",
         "journal": "CC",
-        "added": "2025-06-22"
+        "added": "2025-06-22",
+        "pdf": "wanted"
     },
     {
         "year": 2003,
@@ -1312,7 +1347,8 @@ records = [
         "title": "A co-Relational Model of Data for Large Shared Data Banks",
         "externalUrl": "https://dl.acm.org/doi/10.1145/1952746.1961297",
         "journal": "Queue",
-        "added": "2024-05-10"
+        "added": "2024-05-10",
+        "pdf": "wanted"
     },
     {
         "year": 2011,
@@ -1401,7 +1437,8 @@ records = [
         "title": "Dynamic Workload Driven Data Integration in Tableau",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/2213836.2213961",
         "journal": "SIGMOD",
-        "added": "2024-04-01"
+        "added": "2024-04-01",
+        "pdf": "wanted"
     },
     {
         "year": 2012,
@@ -1409,7 +1446,8 @@ records = [
         "title": "Worst-case Optimal Join Algorithms",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3180143",
         "journal": "PODS",
-        "added": "2024-06-15"
+        "added": "2024-06-15",
+        "pdf": "wanted"
     },
     {
         "year": 2013,
@@ -1475,7 +1513,8 @@ records = [
         "title": "Complete yet practical search for minimal query reformulations under constraints",
         "externalUrl": "http://cseweb.ucsd.edu/~ikatsis/publications/sigmod14.pdf",
         "journal": "SIGMOD",
-        "added": "2021-03-17"
+        "added": "2021-03-17",
+        "pdf": "wanted"
     },
     {
         "year": 2014,
@@ -1634,7 +1673,8 @@ records = [
         "title": "Expressive Query Construction through Direct Manipulation of Nested Relational Results",
         "externalUrl": "https://dl.acm.org/doi/10.1145/2882903.2915210",
         "journal": "SIGMOD",
-        "added": "2024-06-26"
+        "added": "2024-06-26",
+        "pdf": "wanted"
     },
     {
         "year": 2016,
@@ -1642,7 +1682,8 @@ records = [
         "title": "PigReuse: A Reuse-based Optimizer for Pig Latin",
         "externalUrl": "https://inria.hal.science/hal-01353891/document",
         "journal": "CIKM",
-        "added": "2024-01-08"
+        "added": "2024-01-08",
+        "pdf": "wanted"
     },
     {
         "year": 2016,
@@ -1697,7 +1738,8 @@ records = [
         "title": "Towards A General-Purpose Query Language for Visualization Recommendation",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/2939502.2939506",
         "journal": "HILDA",
-        "added": "2024-04-01"
+        "added": "2024-04-01",
+        "pdf": "wanted"
     },
     {
         "year": 2017,
@@ -1835,7 +1877,8 @@ records = [
         "title": "Transformation of Combinatorial Optimization Problems Written in Extended SQL into Constraint Problems",
         "externalUrl": "https://www.trs.css.i.nagoya-u.ac.jp/~sakai/papers/PPDP2018.pdf",
         "journal": "PPDP",
-        "added": "2025-12-14"
+        "added": "2025-12-14",
+        "pdf": "wanted"
     },
     {
         "year": 2018,
@@ -1904,7 +1947,8 @@ records = [
         "title": "Twizzler: a Data-Centric OS for Non-Volatile Memory",
         "externalUrl": "https://www.ssrc.ucsc.edu/media/pubs/290fdd42d433318fb376ae0381db4e7bc6ed1ae5.pdf",
         "journal": "USENIX ATC",
-        "added": "2023-06-22"
+        "added": "2023-06-22",
+        "pdf": "wanted"
     },
     {
         "year": 2020,
@@ -1954,7 +1998,8 @@ records = [
         "authors": ["Voropai"],
         "title": "Hybrid Ontology-Oriented Programming for Semi-Structured Data Processing",
         "externalUrl": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3555711",
-        "added": "2025-12-23"
+        "added": "2025-12-23",
+        "pdf": "wanted"
     },
     {
         "year": 2021,
@@ -2060,7 +2105,8 @@ records = [
         "title": "Relational E-matching",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3498696",
         "journal": "POPL",
-        "added": "2024-06-18"
+        "added": "2024-06-18",
+        "pdf": "wanted"
     },
     {
         "year": 2023,
@@ -2077,7 +2123,8 @@ records = [
         "title": "Getting into the Flow: Towards Better Type Error Messages for Constraint-Based Type Inference",
         "externalUrl": "https://doi.org/10.1145/3622812",
         "journal": "OOPSLA",
-        "added": "2025-07-22"
+        "added": "2025-07-22",
+        "pdf": "wanted"
     },
     {
         "year": 2023,
@@ -2094,7 +2141,8 @@ records = [
         "title": "Invited Paper: Initial Steps Toward a Compiler for Distributed Programs",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3584684.3597272",
         "journal": "ApPLIED",
-        "added": "2024-09-16"
+        "added": "2024-09-16",
+        "pdf": "wanted"
     },
     {
         "year": 2023,
@@ -2120,7 +2168,8 @@ records = [
         "title": "Fast and Efficient Boolean Unification for Hindley-Milner-Style Type and Effect Systems",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3622816",
         "journal": "OOPSLA2",
-        "added": "2025-03-23"
+        "added": "2025-03-23",
+        "pdf": "wanted"
     },
     {
         "year": 2023,
@@ -2172,7 +2221,8 @@ records = [
         "title": "Measures in SQL",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3626246.3653374",
         "journal": "SIGMOD",
-        "added": "2024-06-18"
+        "added": "2024-06-18",
+        "pdf": "wanted"
     },
     {
         "year": 2024,
@@ -2197,7 +2247,8 @@ records = [
         "title": "A Framework For Inferring Properties of User-Defined Functions",
         "externalUrl": "https://dl.acm.org/doi/10.1145/3597503.3639147",
         "journal": "ICSE",
-        "added": "2024-06-28"
+        "added": "2024-06-28",
+        "pdf": "wanted"
     },
     {
         "year": 2024,
@@ -2214,7 +2265,8 @@ records = [
         "title": "Mallet: SQL Dialect Translation with LLM Rule Generation",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3663742.3663973",
         "journal": "SIGMOD",
-        "added": "2024-06-17"
+        "added": "2024-06-17",
+        "pdf": "wanted"
     },
     {
         "year": 2024,
@@ -2230,7 +2282,8 @@ records = [
         "title": "Wrapping Rings in Lattices: An Algebraic Symbiosis of Incremental View Maintenance and Eventual Consistency",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3642976.3653031",
         "journal": "PaPoC",
-        "added": "2024-06-15"
+        "added": "2024-06-15",
+        "pdf": "wanted"
     },
     {
         "year": 2024,
@@ -2247,14 +2300,16 @@ records = [
         "title": "AquaLang: A Dataflow Programming Language",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3629104.3666030",
         "journal": "DEBS",
-        "added": "2024-09-13"
+        "added": "2024-09-13",
+        "pdf": "wanted"
     },
     {
         "year": 2024,
         "authors": ["Sheard", "Nelson"],
         "title": "Type Safe Abstractions Using Program Generators",
         "externalUrl": "https://citeseerx.ist.psu.edu/document?repid=rep1&type=pdf&doi=8bf5b2a878b5c7251d08f538cd40595c812a947c",
-        "added": "2024-12-07"
+        "added": "2024-12-07",
+        "pdf": "wanted"
     },
     {
         "year": 2024,
@@ -2335,7 +2390,10 @@ SITE_ENTRIES = {'index.html', 'cache'}
 SELF = os.path.abspath(__file__)
 
 FIELDS = ['year', 'authors', 'title', 'file', 'externalUrl',
-          'presentationUrl', 'journal', 'added']
+          'presentationUrl', 'journal', 'added', 'pdf', 'pdfNote']
+PDF_STATES = ['wanted', 'unavailable']
+# A wanted PDF is overdue this many days after its paper was added.
+OVERDUE_DAYS = 14
 REQUIRED = ['year', 'authors', 'title', 'added']
 
 
@@ -2373,6 +2431,17 @@ def has_pdf(r):
         os.path.join(CACHE, r['file']))
 
 
+def age_days(r):
+    added = datetime.date.fromisoformat(r['added'])
+    return (datetime.date.today() - added).days
+
+
+def wanted(recs):
+    """Returns the records whose PDF is wanted, oldest first."""
+    return sorted((r for r in recs if r.get('pdf') == 'wanted'),
+                  key=lambda r: r['added'])
+
+
 def find_record(recs, key):
     """Returns the record whose title, file or externalUrl is key."""
     k = normalize_title(key)
@@ -2407,12 +2476,20 @@ def validate(recs):
             errors.append(f'{name}: authors must be a non-empty list '
                           f'of non-empty strings')
         for k in ['title', 'file', 'externalUrl', 'presentationUrl',
-                  'journal', 'added']:
+                  'journal', 'added', 'pdf', 'pdfNote']:
             if k in r and not (isinstance(r[k], str) and r[k]):
                 errors.append(f'{name}: {k} must be a non-empty string '
                               f'(omit it if unknown)')
         if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(r.get('added', ''))):
             errors.append(f'{name}: added must be YYYY-MM-DD')
+        if ('file' in r) == ('pdf' in r):
+            errors.append(f'{name}: needs either "file" or "pdf" (one of '
+                          f'{", ".join(PDF_STATES)}), not both')
+        if 'pdf' in r and r['pdf'] not in PDF_STATES:
+            errors.append(f'{name}: pdf must be one of '
+                          f'{", ".join(PDF_STATES)}')
+        if 'pdfNote' in r and 'pdf' not in r:
+            errors.append(f'{name}: pdfNote is only allowed with "pdf"')
         f = r.get('file')
         if f:
             if '/' in f or not re.fullmatch(r'[A-Za-z0-9._-]+', f):
@@ -2574,16 +2651,51 @@ def main(args):
             if len(missing) > 5:
                 print(f'warning: ... and {len(missing) - 5} more files '
                       f'missing from site/cache/', file=sys.stderr)
+        w = wanted(records)
+        overdue = [r for r in w if age_days(r) > OVERDUE_DAYS]
+        if overdue:
+            print(f'reminder: {len(overdue)} of the {len(w)} wanted PDFs '
+                  f'are overdue (added more than {OVERDUE_DAYS} days ago). '
+                  f'Run /add-paper missing, or ./generate.py --missing. '
+                  f'Oldest:', file=sys.stderr)
+            for r in overdue[:3]:
+                print(f'reminder:   {r["added"]}  {r["title"]}',
+                      file=sys.stderr)
+        elif w:
+            print(f'{len(w)} wanted PDFs, none overdue', file=sys.stderr)
         print(f'OK ({len(records)} papers)')
     elif args == ['--format']:
         write_records(records)
     elif args == ['--missing']:
-        missing = [r for r in records if not has_pdf(r)]
-        for r in missing:
-            print(f'{r["year"]}  {r["title"]}')
+        w = wanted(records)
+        for r in w:
+            days = age_days(r)
+            flag = ' OVERDUE' if days > OVERDUE_DAYS else ''
+            note = f'  ({r["pdfNote"]})' if r.get('pdfNote') else ''
+            print(f'{r["added"]} {days:4d}d{flag}  {r["title"]} '
+                  f'({r["year"]}){note}')
             print(f'      {r.get("externalUrl", "(no externalUrl)")}')
-        print(f'{len(missing)} of {len(records)} papers have no PDF',
+        lost = [r for r in records if r.get('file') and not has_pdf(r)]
+        for r in lost:
+            print(f'not in cache: site/cache/{r["file"]}  {r["title"]}')
+        given_up = sum(r.get('pdf') == 'unavailable' for r in records)
+        overdue = sum(age_days(r) > OVERDUE_DAYS for r in w)
+        print(f'{len(w)} wanted ({overdue} overdue), {len(lost)} not in '
+              f'cache, {given_up} unavailable, of {len(records)} papers',
               file=sys.stderr)
+    elif args and args[0] == '--give-up' and len(args) in (2, 3):
+        r = find_record(records, args[1])
+        if r.get('file'):
+            die([f'"{r["title"]}" already has a PDF, {r["file"]}'])
+        r['pdf'] = 'unavailable'
+        if len(args) == 3:
+            r['pdfNote'] = args[2]
+        errors = validate(records)
+        if errors:
+            die(errors)
+        write_records(records)
+        write_index(records)
+        print(f'Gave up on the PDF of "{r["title"]}"')
     elif args and args[0] == '--attach' and len(args) == 3:
         r = find_record(records, args[1])
         path = os.path.expanduser(args[2])
@@ -2592,6 +2704,8 @@ def main(args):
         if not data.startswith(b'%PDF'):
             die([f'{path} is not a PDF'])
         r.setdefault('file', default_file(r))
+        r.pop('pdf', None)
+        r.pop('pdfNote', None)
         errors = validate(records)
         if errors:
             die(errors)
@@ -2607,6 +2721,8 @@ def main(args):
     elif args and args[0] == '--add' and len(args) in (2, 4):
         r = json.loads(args[1])
         r.setdefault('added', datetime.date.today().isoformat())
+        if 'file' not in r:
+            r.setdefault('pdf', 'wanted')
         recs = records + [r]
         errors = validate(recs)
         if errors:
@@ -2627,7 +2743,8 @@ def main(args):
               f'({len(recs)} papers)')
     else:
         print('usage: ./generate.py [--check | --format | --missing | '
-              '--add JSON [--download URL] | --attach KEY PATH]\n'
+              '--add JSON [--download URL] | --attach KEY PATH | '
+              '--give-up KEY [REASON]]\n'
               'See the comment at the top of generate.py.',
               file=sys.stderr)
         sys.exit(2)
