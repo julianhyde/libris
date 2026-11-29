@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuses a commit if the records are invalid or index.html is stale.
+# Enable with: git config core.hooksPath hooks
+exec "$(git rev-parse --show-toplevel)/generate.py" --check
