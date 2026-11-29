@@ -90,13 +90,14 @@ Never add a `file` whose PDF is not in `cache/`.
 ## 5. Ask the user for a PDF you could not download
 
 The user can usually get the PDF in their browser (they may have ACM
-or institutional access) when a script cannot. Ask, in one short
-message:
+or institutional access) when a script cannot. They use marmite
+headless, so they download it on another machine and copy it to `/tmp`
+on marmite. Ask, in one short message:
 
 > I couldn't download **<title>** (<year>): <reason, e.g. ACM returned
-> 403>. Could you download it from <link> and save it on marmite, say to
-> `~/Downloads`? Then reply with its path, or just "done". Say "skip"
-> to leave it without a PDF for now.
+> 403>. Could you download it from <link> and put it in `/tmp` on
+> marmite? Then reply "done", or with its path. Say "skip" to leave it
+> without a PDF for now.
 
 Give the most useful link: the publisher's PDF link if there is one
 (for ACM, `https://dl.acm.org/doi/pdf/DOI`), otherwise `externalUrl`.
@@ -106,9 +107,12 @@ message, as a numbered list.
 When the user replies:
 
 - **A path**: use it.
-- **"done"** without a path: look for the newest PDFs in `~/Downloads`
-  (`ls -t ~/Downloads/*.pdf | head`), and use the one whose first page
-  matches; if none do, ask for the path.
+- **"done"** without a path: look for the PDFs that arrived in `/tmp`
+  since you asked (`find /tmp -maxdepth 1 -name '*.pdf' -mmin -120
+  -printf '%T@ %p\n' | sort -rn`; the file name may be the publisher's,
+  such as `3629104.3666030.pdf`), and use the one whose first page
+  matches. If several papers are outstanding, match each file to its
+  paper by its first page. If none match, ask for the path.
 - **"skip"**: leave the record without a PDF. `./generate.py --missing`
   will list it later.
 
