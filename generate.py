@@ -141,6 +141,26 @@ import urllib.request
 # BEGIN RECORDS
 records = [
     {
+        "id": "mccarthy1959lisp",
+        "year": 1959,
+        "authors": ["McCarthy"],
+        "title": "LISP: A Programming System for Symbolic Manipulations",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/612201.612243",
+        "journal": "ACM",
+        "added": "2025-07-30",
+        "pdf": "wanted"
+    },
+    {
+        "id": "mccarthy1960recursive",
+        "year": 1960,
+        "authors": ["McCarthy"],
+        "title": "Recursive Functions of Symbolic Expressions and Their Computation by Machine, Part I",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/367177.367199",
+        "journal": "ACM",
+        "added": "2025-07-30",
+        "pdf": "wanted"
+    },
+    {
         "id": "butz1970hilbert",
         "year": 1970,
         "authors": ["Butz"],
@@ -156,6 +176,26 @@ records = [
         "added": "2019-08-03"
     },
     {
+        "id": "wagner1974string",
+        "year": 1974,
+        "authors": ["Wagner", "Fischer"],
+        "title": "The String-to-String Correction Problem",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/321796.321811",
+        "journal": "ACM",
+        "added": "2024-12-21",
+        "pdf": "wanted"
+    },
+    {
+        "id": "gordon1978metalanguage",
+        "year": 1978,
+        "authors": ["Gordon", "Milner", "Morris", "Newey", "Wadsworth"],
+        "title": "A Metalanguage for Interactive Proof in LCF",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/512760.512773",
+        "journal": "POPL",
+        "added": "2025-10-27",
+        "pdf": "wanted"
+    },
+    {
         "id": "milner1978polymorphism",
         "year": 1978,
         "authors": ["Milner"],
@@ -168,6 +208,44 @@ records = [
         "authors": ["Codd"],
         "title": "Extending the Database Relational Model to Capture More Meaning",
         "added": "2019-08-03"
+    },
+    {
+        "id": "maier1979testing",
+        "year": 1979,
+        "authors": ["Maier", "Mendelzon", "Sagiv"],
+        "title": "Testing implications of data dependencies",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/320107.320115",
+        "journal": "TODS",
+        "added": "2025-11-27",
+        "pdf": "wanted"
+    },
+    {
+        "id": "selinger1979access",
+        "year": 1979,
+        "authors": ["Selinger", "Astrahan", "Chamberlin", "Lorie", "Price"],
+        "title": "Access Path Selection in a Relational Database Management System",
+        "externalUrl": "https://courses.cs.duke.edu/compsci516/cps216/spring03/papers/selinger-etal-1979.pdf",
+        "journal": "SIGMOD",
+        "added": "2023-09-16"
+    },
+    {
+        "id": "maier1981incorporating",
+        "year": 1981,
+        "authors": ["Maier", "Warren"],
+        "title": "Incorporating computed relations in relational databases",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/582318.582345",
+        "journal": "SIGMOD",
+        "added": "2025-11-27",
+        "pdf": "wanted"
+    },
+    {
+        "id": "damas1982principal",
+        "year": 1982,
+        "authors": ["Damas", "Milner"],
+        "title": "Principal type-schemes for functional programs",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/582153.582176",
+        "journal": "SIGPLAN",
+        "added": "2025-03-26"
     },
     {
         "id": "klug1982equivalence",
@@ -201,6 +279,24 @@ records = [
         "added": "2022-03-14"
     },
     {
+        "id": "turner1985miranda",
+        "year": 1985,
+        "authors": ["Turner"],
+        "title": "Miranda: A non-strict functional language with polymorphic types",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/15042.15053",
+        "added": "2024-11-16"
+    },
+    {
+        "id": "bancilhon1986magic",
+        "year": 1986,
+        "authors": ["Bancilhon", "Maier", "Sagiv", "Ullman"],
+        "title": "Magic sets and other strange ways to implement logic programs",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/6012.15399",
+        "journal": "PODS",
+        "added": "2025-12-21",
+        "pdf": "wanted"
+    },
+    {
         "id": "bancilhon1986naive",
         "year": 1986,
         "authors": ["Bancilhon"],
@@ -218,6 +314,13 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/16894.16861",
         "journal": "SIGMOD",
         "added": "2021-07-23"
+    },
+    {
+        "id": "turner1986overview",
+        "year": 1986,
+        "authors": ["Turner"],
+        "title": "An overview of Miranda",
+        "added": "2024-11-16"
     },
     {
         "id": "agrawal1987alpha",
@@ -273,6 +376,15 @@ records = [
         "added": "2019-01-22"
     },
     {
+        "id": "debray1988automatic",
+        "year": 1988,
+        "authors": ["Debray", "Warren"],
+        "title": "Automatic Mode Inference for Logic Programs",
+        "externalUrl": "https://www.sciencedirect.com/science/article/pii/0743106688900106/pdf",
+        "journal": "JLP",
+        "added": "2025-12-21"
+    },
+    {
         "id": "ceri1989datalog",
         "year": 1989,
         "authors": ["Ceri", "Gottlob", "Tanca"],
@@ -317,6 +429,15 @@ records = [
         "added": "2020-11-20"
     },
     {
+        "id": "freeman1991refinement",
+        "year": 1991,
+        "authors": ["Freeman", "Pfenning"],
+        "title": "Refinement Types for ML",
+        "externalUrl": "https://www.cs.cmu.edu/~fp/papers/pldi91.pdf",
+        "journal": "PLDI",
+        "added": "2026-06-30"
+    },
+    {
         "id": "graefe1991volcano",
         "year": 1991,
         "authors": ["Graefe", "McKenna"],
@@ -329,6 +450,25 @@ records = [
         "authors": ["Meijer", "Fokkinga", "Paterson"],
         "title": "Functional Programming with Bananas, Lenses, Envelopes and Barbed Wire",
         "added": "2012-04-16"
+    },
+    {
+        "id": "kaes1992type",
+        "year": 1992,
+        "authors": ["Kaes"],
+        "title": "Type Inference in the Presence of Overloading, Subtyping and Recursive Types",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/141471.141540",
+        "journal": "LISP/FP",
+        "added": "2025-03-19",
+        "pdf": "wanted"
+    },
+    {
+        "id": "pettersson1992patternmatch",
+        "year": 1992,
+        "authors": ["Pettersson"],
+        "title": "A Term Pattern-Match Compiler Inspired by Finite Automata Theory",
+        "externalUrl": "https://www.classes.cs.uchicago.edu/archive/2011/spring/22620-1/papers/pettersson92.pdf",
+        "journal": "CC",
+        "added": "2025-08-01"
     },
     {
         "id": "peytonjones1992imperative",
@@ -367,6 +507,14 @@ records = [
         "authors": ["Cattrall", "Runciman"],
         "title": "Widening the Representational Bottleneck: A Functional Implementation of Relational Programming",
         "added": "2019-08-03"
+    },
+    {
+        "id": "codd1993olap",
+        "year": 1993,
+        "authors": ["Codd", "Codd", "Salley"],
+        "title": "Providing OLAP to User-Analysts: An IT Mandate",
+        "externalUrl": "https://www.estgv.ipv.pt/PaginasPessoais/jloureiro/ESI_AID2007_2008/fichas/codd.pdf",
+        "added": "2024-04-01"
     },
     {
         "id": "graefe1993volcano",
@@ -441,11 +589,39 @@ records = [
         "added": "2021-06-09"
     },
     {
+        "id": "odersky1995overloading",
+        "year": 1995,
+        "authors": ["Odersky", "Wadler", "Wehr"],
+        "title": "A Second Look at Overloading",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/224164.224195",
+        "journal": "FPCA",
+        "added": "2025-02-02",
+        "pdf": "wanted"
+    },
+    {
+        "id": "sheard1995type",
+        "year": 1995,
+        "authors": ["Sheard", "Nelson"],
+        "title": "Type Safe Abstractions Using Program Generators",
+        "externalUrl": "https://citeseerx.ist.psu.edu/document?repid=rep1&type=pdf&doi=8bf5b2a878b5c7251d08f538cd40595c812a947c",
+        "added": "2024-12-07",
+        "pdf": "wanted"
+    },
+    {
         "id": "turner1995elementary",
         "year": 1995,
         "authors": ["Turner"],
         "title": "Elementary Strong Functional Programming",
         "added": "2019-08-03"
+    },
+    {
+        "id": "wilson1995allocation",
+        "year": 1995,
+        "authors": ["Wilson", "Johnstone", "Neely", "Boles"],
+        "title": "Dynamic Storage Allocation: A Survey and Critical Review",
+        "externalUrl": "https://jyywiki.cn/OS/manuals/malloc-survey.pdf",
+        "journal": "IWMM",
+        "added": "2025-07-16"
     },
     {
         "id": "yan1995eager",
@@ -454,6 +630,15 @@ records = [
         "title": "Eager Aggregation and Lazy Aggregation",
         "journal": "VLDB",
         "added": "2018-11-06"
+    },
+    {
+        "id": "chatziantoniou1996querying",
+        "year": 1996,
+        "authors": ["Chatziantoniou", "Ross"],
+        "title": "Querying Multiple Features of Groups in Relational Databases",
+        "externalUrl": "https://www.researchgate.net/publication/2446539_Querying_Multiple_Features_of_Groups_in_Relational_Databases",
+        "journal": "VLDB",
+        "added": "2025-11-13"
     },
     {
         "id": "chen1996tabled",
@@ -465,6 +650,14 @@ records = [
         "added": "2022-06-17"
     },
     {
+        "id": "colliat1996olap",
+        "year": 1996,
+        "authors": ["Colliat"],
+        "title": "OLAP, Relational, and Multidimensional Database Systems",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/234889.234901",
+        "added": "2024-04-01"
+    },
+    {
         "id": "gray1996cube",
         "year": 1996,
         "authors": ["Gray", "Bosworth", "Layman", "Pirahesh"],
@@ -472,6 +665,22 @@ records = [
         "externalUrl": "https://web.stanford.edu/class/cs345d-01/rl/olap.pdf",
         "journal": "ICDE",
         "added": "2021-07-23"
+    },
+    {
+        "id": "grust1996translating",
+        "year": 1996,
+        "authors": ["Grust", "Scholl"],
+        "title": "Translating OQL into Monoid Comprehensions: Stuck with Nested Loops?",
+        "externalUrl": "https://citeseerx.ist.psu.edu/document?repid=rep1&type=pdf&doi=6f0531f251802c5792cd91b129639da9c80ae272",
+        "added": "2025-07-18"
+    },
+    {
+        "id": "kamin1996standard",
+        "year": 1996,
+        "authors": ["Kamin"],
+        "title": "Standard ML as a Meta-Programming Language",
+        "externalUrl": "https://loome.cs.illinois.edu/pubs/ml-meta.pdf",
+        "added": "2024-12-07"
     },
     {
         "id": "seshadri1996magic",
@@ -490,6 +699,15 @@ records = [
         "added": "2017-03-24"
     },
     {
+        "id": "agrawal1997modeling",
+        "year": 1997,
+        "authors": ["Agrawal", "Gupta", "Sarawagi"],
+        "title": "Modeling multidimensional databases",
+        "externalUrl": "https://infolab.usc.edu/csci599/Fall2002/paper/I3_agrawal95modeling.pdf",
+        "journal": "ICDE",
+        "added": "2023-02-11"
+    },
+    {
         "id": "agrawal1997warehouse",
         "year": 1997,
         "authors": ["Agrawal", "Abbadi", "Singh", "Yurek"],
@@ -497,6 +715,34 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/253260.253355",
         "journal": "SIGMOD",
         "added": "2021-07-23"
+    },
+    {
+        "id": "appel1997shrinking",
+        "year": 1997,
+        "authors": ["Appel", "Jim"],
+        "title": "Shrinking Lambda Expressions in Linear Time",
+        "externalUrl": "https://www.cs.princeton.edu/~appel/papers/shrink.pdf",
+        "journal": "JFP",
+        "added": "2024-02-13"
+    },
+    {
+        "id": "gyssens1997foundation",
+        "year": 1997,
+        "authors": ["Gyssens", "Lakshmanan"],
+        "title": "A Foundation for Multi-Dimensional Databases",
+        "externalUrl": "https://www.vldb.org/conf/1997/P106.PDF",
+        "journal": "VLDB",
+        "added": "2024-05-05"
+    },
+    {
+        "id": "hanus1997unified",
+        "year": 1997,
+        "authors": ["Hanus"],
+        "title": "A Unified Computation Model for Functional and Logic Programming",
+        "externalUrl": "https://doi.org/10.1145/263699.263710",
+        "journal": "POPL",
+        "added": "2025-12-23",
+        "pdf": "wanted"
     },
     {
         "id": "milner1997definition",
@@ -519,6 +765,15 @@ records = [
         "title": "SSA is Functional Programming",
         "journal": "SIGPLAN",
         "added": "2019-08-03"
+    },
+    {
+        "id": "cabibbo1998logical",
+        "year": 1998,
+        "authors": ["Cabibbo", "Torleone"],
+        "title": "A Logical Approach to Multidimensional Databases",
+        "externalUrl": "https://www.inf.ufpr.br/carmem/ci087/a-logical-approach-to-multidimensional-dbs.pdf",
+        "journal": "EDBT",
+        "added": "2026-06-22"
     },
     {
         "id": "gaede1998multidimensional",
@@ -553,6 +808,24 @@ records = [
         "added": "2021-06-22"
     },
     {
+        "id": "hanson1999scalable",
+        "year": 1999,
+        "authors": ["Hanson", "Carnes", "Luang", "Konyala", "Noronha", "Parthasarathy", "Park", "Vernon"],
+        "title": "Scalable Trigger Processing",
+        "externalUrl": "https://www.cse.iitb.ac.in/infolab/Data/Courses/CS632/2002/Papers/hanson-triggers.pdf",
+        "journal": "ICDE",
+        "added": "2026-01-14"
+    },
+    {
+        "id": "leijen1999domain",
+        "year": 1999,
+        "authors": ["Leijen", "Meijer"],
+        "title": "Domain Specific Embedded Compilers",
+        "externalUrl": "https://www.usenix.org/legacy/publications/library/proceedings/dsl99/full_papers/leijen/leijen.pdf",
+        "journal": "DSL",
+        "added": "2025-07-18"
+    },
+    {
         "id": "levy1999call",
         "year": 1999,
         "authors": ["Levy"],
@@ -563,12 +836,68 @@ records = [
         "added": "2021-08-07"
     },
     {
+        "id": "sulzmann1999type",
+        "year": 1999,
+        "authors": ["Sulzmann", "Odersky", "Wehr"],
+        "title": "Type inference with constrained types",
+        "externalUrl": "https://www.cs.tufts.edu/~nr/drop/tapos-final.pdf",
+        "journal": "TPOS",
+        "added": "2026-01-09"
+    },
+    {
         "id": "agrawal2000materialized",
         "year": 2000,
         "authors": ["Agrawal", "Chaudhuri", "Narasayya"],
         "title": "Automated Selection of Materialized Views and Indexes for SQL Databases",
         "journal": "SIGMOD",
         "added": "2017-03-18"
+    },
+    {
+        "id": "avnur2000eddies",
+        "year": 2000,
+        "authors": ["Avnur", "Hellerstein"],
+        "title": "Eddies: Continuously Adaptive Query Processing",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/342009.335420",
+        "journal": "SIGMOD",
+        "added": "2024-05-29",
+        "pdf": "wanted"
+    },
+    {
+        "id": "bellamkonda2000analytic",
+        "year": 2000,
+        "authors": ["Bellamkonda", "Bozkaya", "Ghosh", "Gupta", "Haydu", "Subramanian", "Witkowski"],
+        "title": "Analytic Functions in Oracle 8i",
+        "externalUrl": "http://infolab.stanford.edu/infoseminar/archive/SpringY2000/speakers/agupta/paper.pdf",
+        "added": "2025-11-13"
+    },
+    {
+        "id": "fegaras2000optimizing",
+        "year": 2000,
+        "authors": ["Fegaras", "Maier"],
+        "title": "Optimizing Object Queries Using an Effective Calculus",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/377674.377676",
+        "journal": "TODS",
+        "added": "2025-06-22",
+        "pdf": "wanted"
+    },
+    {
+        "id": "lewis2000implicit",
+        "year": 2000,
+        "authors": ["Lewis", "Shields", "Meijer", "Launchbury"],
+        "title": "Implicit Parameters: Dynamic Scoping with Static Types",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/325694.325708",
+        "journal": "POPL",
+        "added": "2026-06-22",
+        "pdf": "wanted"
+    },
+    {
+        "id": "roy2000multiquery",
+        "year": 2000,
+        "authors": ["Roy", "Seshadri", "Sudarshan", "Bhobe"],
+        "title": "Efficient and Extensible Algorithms for Multi Query Optimization",
+        "externalUrl": "https://arxiv.org/pdf/cs/9910021.pdf",
+        "journal": "SIGMOD",
+        "added": "2024-01-08"
     },
     {
         "id": "goldstein2001views",
@@ -603,6 +932,24 @@ records = [
         "added": "2017-03-18"
     },
     {
+        "id": "abramov2002universal",
+        "year": 2002,
+        "authors": ["Abramov", "Glück"],
+        "title": "The universal resolving algorithm and its correctness: inverse computation in a functional language",
+        "externalUrl": "https://doi.org/10.1016/S0167-6423(02)00023-0",
+        "added": "2025-12-11",
+        "pdf": "wanted"
+    },
+    {
+        "id": "cadoli2002combining",
+        "year": 2002,
+        "authors": ["Cadoli", "Mancini"],
+        "title": "Combining Relational Algebra, SQL, Constraint Modelling, and Local Search",
+        "externalUrl": "https://arxiv.org/pdf/cs/0601043",
+        "journal": "TPLP",
+        "added": "2025-12-14"
+    },
+    {
         "id": "chomicki2002querying",
         "year": 2002,
         "authors": ["Chomicki"],
@@ -610,6 +957,15 @@ records = [
         "externalUrl": "https://cse.buffalo.edu/~chomicki/papers-edbt02.pdf",
         "journal": "EDBT",
         "added": "2020-08-03"
+    },
+    {
+        "id": "findler2002contracts",
+        "year": 2002,
+        "authors": ["Findler", "Felleisen"],
+        "title": "Contracts for Higher-Order Functions",
+        "externalUrl": "https://www2.ccs.neu.edu/racket/pubs/icfp2002-ff.pdf",
+        "journal": "ICFP",
+        "added": "2026-08-11"
     },
     {
         "id": "fournet2002stack",
@@ -627,6 +983,15 @@ records = [
         "title": "Wavelet-Based Relative Prefix Sum Methods for Range Sum Queries in Data Cubes",
         "journal": "Cascon",
         "added": "2012-04-06"
+    },
+    {
+        "id": "madden2002tag",
+        "year": 2002,
+        "authors": ["Madden", "Franklin", "Hellerstein"],
+        "title": "TAG: a Tiny AGgregation Service for Ad-Hoc Sensor Networks",
+        "externalUrl": "https://web.stanford.edu/class/cs240e/papers/madden_tag.pdf",
+        "journal": "OSDI",
+        "added": "2024-05-29"
     },
     {
         "id": "peytonjones2002secrets",
@@ -647,11 +1012,55 @@ records = [
         "added": "2022-08-15"
     },
     {
+        "id": "chandrasekaran2003telegraphcq",
+        "year": 2003,
+        "authors": ["Chandrasekaran", "Cooper", "Deshpande", "Franklin", "Hellerstein", "Hong", "Krishnamurthy", "Madden", "Raman", "Reiss", "Shah"],
+        "title": "TelegraphCQ: Continuous Dataflow Processing for an Uncertain World",
+        "externalUrl": "https://cs.brown.edu/courses/cs227/archives/2015/papers/ss-telegraphcq.pdf",
+        "journal": "CIDR",
+        "added": "2024-05-29"
+    },
+    {
+        "id": "danvy2003monadic",
+        "year": 2003,
+        "authors": ["Danvy"],
+        "title": "A new one-pass transformation into monadic normal form",
+        "externalUrl": "https://dl.acm.org/doi/10.5555/1765931.1765939",
+        "journal": "CC",
+        "added": "2025-06-22",
+        "pdf": "wanted"
+    },
+    {
         "id": "fagin2003optimal",
         "year": 2003,
         "authors": ["Fagin", "Lotem", "Naor"],
         "title": "Optimal Aggregation Algorithms for Middleware",
         "added": "2017-03-18"
+    },
+    {
+        "id": "meijer2003unifying",
+        "year": 2003,
+        "authors": ["Meijer", "Schulte"],
+        "title": "Unifying Tables, Objects and Documents",
+        "externalUrl": "https://www.microsoft.com/en-us/research/wp-content/uploads/2003/08/XS.pdf",
+        "added": "2025-07-18"
+    },
+    {
+        "id": "wadler2003prettier",
+        "year": 2003,
+        "authors": ["Wadler"],
+        "title": "A Prettier Printer",
+        "externalUrl": "https://homepages.inf.ed.ac.uk/wadler/papers/prettier/prettier.pdf",
+        "added": "2025-06-01"
+    },
+    {
+        "id": "witkowski2003spreadsheets",
+        "year": 2003,
+        "authors": ["Witkowski", "Bellamkonda", "Bozkaya", "Dorman", "Folkert", "Gupta", "Shen", "Subramian"],
+        "title": "Spreadsheets in RDBMS for OLAP",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/872757.872767",
+        "journal": "SIGMOD",
+        "added": "2023-02-15"
     },
     {
         "id": "zuzarte2003winmagic",
@@ -663,6 +1072,15 @@ records = [
         "added": "2017-04-20"
     },
     {
+        "id": "cunningham2004pivot",
+        "year": 2004,
+        "authors": ["Cunningham", "Galindo-Legaria", "Graefe"],
+        "title": "PIVOT and UNPIVOT: optimization and execution strategies in an RDBMS",
+        "externalUrl": "https://dl.acm.org/doi/10.5555/1316689.1316775",
+        "journal": "VLDB",
+        "added": "2023-02-15"
+    },
+    {
         "id": "ford2004parsing",
         "year": 2004,
         "authors": ["Ford"],
@@ -670,6 +1088,15 @@ records = [
         "externalUrl": "https://bford.info/pub/lang/peg.pdf",
         "journal": "POPL",
         "added": "2022-08-29"
+    },
+    {
+        "id": "horner2004additivity",
+        "year": 2004,
+        "authors": ["Horner", "Song", "Chen"],
+        "title": "An analysis of additivity in OLAP systems",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/1031763.1031779",
+        "journal": "DOLAP",
+        "added": "2024-04-30"
     },
     {
         "id": "rizvi2004access",
@@ -686,6 +1113,15 @@ records = [
         "authors": ["Bruno", "Chaudhuri"],
         "title": "Automatic Physical Database Tuning: A Relaxation-based Approach",
         "added": "2017-03-18"
+    },
+    {
+        "id": "dittrich2005bridging",
+        "year": 2005,
+        "authors": ["Dittrich", "Kossmann", "Kreutz"],
+        "title": "Bridging the gap between OLAP and SQL",
+        "externalUrl": "https://dl.acm.org/doi/10.5555/1083592.1083711",
+        "journal": "VLDB",
+        "added": "2023-02-15"
     },
     {
         "id": "maier2005semantics",
@@ -742,12 +1178,30 @@ records = [
         "added": "2021-09-20"
     },
     {
+        "id": "elhemali2007subqueries",
+        "year": 2007,
+        "authors": ["Elhemali", "Galindo-Legaria", "Grabs", "Joshi"],
+        "title": "Execution Strategies for SQL Subqueries",
+        "externalUrl": "https://www.cse.iitb.ac.in/infolab/Data/Courses/CS632/2014/2009/Papers/subquery-proc-elhemali-sigmod07.pdf",
+        "journal": "SIGMOD",
+        "added": "2024-01-31"
+    },
+    {
         "id": "flajolet2007hyperloglog",
         "year": 2007,
         "authors": ["Flajolet", "Fusy", "Gandouet", "Meunier"],
         "title": "HyperLogLog: The analysis of a near-optimal cardinality estimation algorithm",
         "journal": "AofA",
         "added": "2017-03-18"
+    },
+    {
+        "id": "green2007provenance",
+        "year": 2007,
+        "authors": ["Green", "Karvounarakis", "Tannen"],
+        "title": "Provenance Semirings",
+        "externalUrl": "https://doi.org/10.1145/1265530.1265535",
+        "journal": "PODS",
+        "added": "2024-09-10"
     },
     {
         "id": "haas2007beauty",
@@ -791,6 +1245,15 @@ records = [
         "externalUrl": "https://www.cs.upc.edu/~aabello/publications/07.algebras.pdf",
         "journal": "DaWaK",
         "added": "2020-08-03"
+    },
+    {
+        "id": "stonebraker2007end",
+        "year": 2007,
+        "authors": ["Stonebraker", "Madden", "Abadi", "Harizopoulos", "Hachem", "Helland"],
+        "title": "The End of an Architectural Era (It’s Time for a Complete Rewrite)",
+        "externalUrl": "https://www.vldb.org/conf/2007/papers/industrial/p1150-stonebraker.pdf",
+        "journal": "VLDB",
+        "added": "2024-05-29"
     },
     {
         "id": "fan2008conditional",
@@ -965,6 +1428,16 @@ records = [
         "added": "2017-03-24"
     },
     {
+        "id": "meijer2011corelational",
+        "year": 2011,
+        "authors": ["Meijer", "Bierman"],
+        "title": "A co-Relational Model of Data for Large Shared Data Banks",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/1952746.1961297",
+        "journal": "Queue",
+        "added": "2024-05-10",
+        "pdf": "wanted"
+    },
+    {
         "id": "odersky2011scala",
         "year": 2011,
         "authors": ["Odersky"],
@@ -1021,6 +1494,15 @@ records = [
         "added": "2020-08-23"
     },
     {
+        "id": "henglein2012discrimination",
+        "year": 2012,
+        "authors": ["Henglein"],
+        "title": "Generic top-down discrimination for sorting and partitioning in linear time",
+        "externalUrl": "https://www.cs.ox.ac.uk/projects/utgp/school/henglein2012c.pdf",
+        "journal": "JFP",
+        "added": "2026-09-06"
+    },
+    {
         "id": "hueske2012opening",
         "year": 2012,
         "authors": ["Hueske", "Peters", "Sax", "Rheinländer", "Bergmann", "Krettek", "Tzoumas"],
@@ -1035,6 +1517,25 @@ records = [
         "title": "Leveraging query logs for user-centric OLAP",
         "externalUrl": "https://hal.archives-ouvertes.fr/tel-01170937/document",
         "added": "2020-08-03"
+    },
+    {
+        "id": "morton2012dynamic",
+        "year": 2012,
+        "authors": ["Morton", "Bunker", "Mackinlay", "Morton", "Stolte"],
+        "title": "Dynamic Workload Driven Data Integration in Tableau",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/2213836.2213961",
+        "journal": "SIGMOD",
+        "added": "2024-04-01",
+        "pdf": "wanted"
+    },
+    {
+        "id": "ngo2012worstcase",
+        "year": 2012,
+        "authors": ["Ngo", "Porat", "Re", "Rudra"],
+        "title": "Worst-case Optimal Join Algorithms",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3180143",
+        "journal": "PODS",
+        "added": "2024-06-15"
     },
     {
         "id": "eriksen2013server",
@@ -1112,6 +1613,15 @@ records = [
         "added": "2017-03-18"
     },
     {
+        "id": "simhadri2014decorrelation",
+        "year": 2014,
+        "authors": ["Simhadri", "Ramachandra", "Chaitanya", "Guravannavar", "Sudarshan"],
+        "title": "Decorrelation of User Defined Function Invocations in Queries",
+        "externalUrl": "https://www.cse.iitb.ac.in/~sudarsha/Pubs-dir/uudf.pdf",
+        "journal": "ICDE",
+        "added": "2024-01-31"
+    },
+    {
         "id": "zhang2014general",
         "year": 2014,
         "authors": ["Zhang", "Myers"],
@@ -1156,12 +1666,30 @@ records = [
         "added": "2021-05-18"
     },
     {
+        "id": "aref2015logicblox",
+        "year": 2015,
+        "authors": ["Aref", "Cate", "Green", "Kimelfeld", "Olteanu", "Pasalic", "Veldhuizen", "Washburn"],
+        "title": "Design and Implementation of the LogicBlox System",
+        "externalUrl": "https://www.cs.ox.ac.uk/dan.olteanu/papers/logicblox-sigmod15.pdf",
+        "journal": "SIGMOD",
+        "added": "2024-12-01"
+    },
+    {
         "id": "gomes2015beta",
         "year": 2015,
         "authors": ["Gomes", "Amann", "Santanche"],
         "title": "Beta Algebra Towards a Relational Algebra for Graph Analysis",
         "journal": "EDBT",
         "added": "2017-12-14"
+    },
+    {
+        "id": "green2015live",
+        "year": 2015,
+        "authors": ["Green", "Olteanu", "Washburn"],
+        "title": "Live Programming in the LogicBlox System: A MetaLogiQL Approach",
+        "externalUrl": "https://vldb.org/pvldb/vol8/p1782-green.pdf",
+        "journal": "VLDB",
+        "added": "2024-09-10"
     },
     {
         "id": "heise2015meteor",
@@ -1187,6 +1715,14 @@ records = [
         "added": "2020-08-19"
     },
     {
+        "id": "nguyen2015join",
+        "year": 2015,
+        "authors": ["Nguyen", "Aref", "Bravenboer", "Kollias", "Ngo", "Re", "Rudra"],
+        "title": "Join Processing for Graph Patterns: An Old Dog with New Tricks",
+        "externalUrl": "https://arxiv.org/pdf/1503.04169",
+        "added": "2024-12-01"
+    },
+    {
         "id": "scheibli2015qe3d",
         "year": 2015,
         "authors": ["Scheibli", "Dinse", "Boehm"],
@@ -1202,6 +1738,15 @@ records = [
         "added": "2017-03-18"
     },
     {
+        "id": "aberger2016emptyheaded",
+        "year": 2016,
+        "authors": ["Aberger", "Tu", "Olukotun", "Re"],
+        "title": "EmptyHeaded: A Relational Engine for Graph Processing",
+        "externalUrl": "https://arxiv.org/pdf/1503.02368",
+        "journal": "SIGMOD",
+        "added": "2024-12-01"
+    },
+    {
         "id": "arntzenius2016datafun",
         "year": 2016,
         "authors": ["Arntzenius", "Krishnaswami"],
@@ -1209,6 +1754,25 @@ records = [
         "externalUrl": "https://www.cl.cam.ac.uk/~nk480/datafun.pdf",
         "journal": "ICFP",
         "added": "2021-11-28"
+    },
+    {
+        "id": "bakke2016expressive",
+        "year": 2016,
+        "authors": ["Bakke", "Karger"],
+        "title": "Expressive Query Construction through Direct Manipulation of Nested Relational Results",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/2882903.2915210",
+        "journal": "SIGMOD",
+        "added": "2024-06-26",
+        "pdf": "wanted"
+    },
+    {
+        "id": "camacho2016pigreuse",
+        "year": 2016,
+        "authors": ["Camacho-Rodríguez", "Colazzo", "Herschel", "Manolescu", "Chowdury"],
+        "title": "PigReuse: A Reuse-based Optimizer for Pig Latin",
+        "externalUrl": "https://inria.hal.science/hal-01353891/document",
+        "journal": "CIKM",
+        "added": "2024-01-08"
     },
     {
         "id": "kuijpers2016olap",
@@ -1242,12 +1806,30 @@ records = [
         "added": "2017-03-18"
     },
     {
+        "id": "shaikhha2016push",
+        "year": 2016,
+        "authors": ["Shaikhha", "Dashti", "Koch"],
+        "title": "Push vs. Pull-Based Loop Fusion in Query Engines",
+        "externalUrl": "https://arxiv.org/pdf/1610.09166",
+        "added": "2026-09-16"
+    },
+    {
         "id": "trummer2016parametric",
         "year": 2016,
         "authors": ["Trummer", "Koch"],
         "title": "Multi-Objective Parametric Query Optimization",
         "journal": "SIGMOD",
         "added": "2020-01-25"
+    },
+    {
+        "id": "wongsuphasawat2016compassql",
+        "year": 2016,
+        "authors": ["Wongsuphasawat", "Moritz", "Anand", "Mackinlay", "Howe", "Heer"],
+        "title": "Towards A General-Purpose Query Language for Visualization Recommendation",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/2939502.2939506",
+        "journal": "HILDA",
+        "added": "2024-04-01",
+        "pdf": "wanted"
     },
     {
         "id": "akidau2017foundations",
@@ -1298,12 +1880,29 @@ records = [
         "added": "2017-04-01"
     },
     {
+        "id": "neumann2017joins",
+        "year": 2017,
+        "authors": ["Neumann", "Leis", "Kemper"],
+        "title": "The Complete Story of Joins (in HyPer)",
+        "externalUrl": "http://btw2017.informatik.uni-stuttgart.de/slidesandpapers/F1-10-37/paper_web.pdf",
+        "added": "2024-04-15"
+    },
+    {
         "id": "palkar2017weld",
         "year": 2017,
         "authors": ["Palkar", "Thomas", "Sanbhag", "Narayanan", "Pirk", "Schwarzkopf", "Amarasinghe", "Zaharia"],
         "title": "Weld: A Common Runtime for High Performance Data Analytics",
         "journal": "CIDR",
         "added": "2017-03-18"
+    },
+    {
+        "id": "passing2017sql",
+        "year": 2017,
+        "authors": ["Passing", "Then", "Hubig", "Lang", "Schreier", "Gunnemann", "Kemper", "Neumann"],
+        "title": "SQL- and Operator-centric Data Analytics in Relational Main-Memory Databases",
+        "externalUrl": "https://openproceedings.org/2017/conf/edbt/paper-36.pdf",
+        "journal": "EDBT",
+        "added": "2024-05-03"
     },
     {
         "id": "pavlo2017selfdriving",
@@ -1362,6 +1961,16 @@ records = [
         "externalUrl": "https://lptk.github.io/programming/2018/10/04/comprehending-monoids-with-class.html",
         "journal": "ICFP",
         "added": "2021-09-16"
+    },
+    {
+        "id": "sakanashi2018transformation",
+        "year": 2018,
+        "authors": ["Sakanashi", "Sakai"],
+        "title": "Transformation of Combinatorial Optimization Problems Written in Extended SQL into Constraint Problems",
+        "externalUrl": "https://www.trs.css.i.nagoya-u.ac.jp/~sakai/papers/PPDP2018.pdf",
+        "journal": "PPDP",
+        "added": "2025-12-14",
+        "pdf": "wanted"
     },
     {
         "id": "sax2018streams",
@@ -1425,6 +2034,16 @@ records = [
         "added": "2021-08-19"
     },
     {
+        "id": "bittmann2020twizzler",
+        "year": 2020,
+        "authors": ["Bittmann", "Alvaro", "Mehra", "Long", "Miller"],
+        "title": "Twizzler: a Data-Centric OS for Non-Volatile Memory",
+        "externalUrl": "https://www.ssrc.ucsc.edu/media/pubs/290fdd42d433318fb376ae0381db4e7bc6ed1ae5.pdf",
+        "journal": "USENIX ATC",
+        "added": "2023-06-22",
+        "pdf": "wanted"
+    },
+    {
         "id": "do2020sort",
         "year": 2020,
         "authors": ["Do", "Graefe"],
@@ -1458,6 +2077,24 @@ records = [
         "title": "The Ickabog",
         "format": "html",
         "added": "2020-08-03"
+    },
+    {
+        "id": "valdron2020constraint",
+        "year": 2020,
+        "authors": ["Valdron", "Pu"],
+        "title": "Data Driven Relational Constraint Programming",
+        "externalUrl": "https://kenpu.ca/static/pdfs/Data_Constraint_Programming.pdf",
+        "journal": "IRI",
+        "added": "2025-11-27"
+    },
+    {
+        "id": "voropai2020hybrid",
+        "year": 2020,
+        "authors": ["Voropai"],
+        "title": "Hybrid Ontology-Oriented Programming for Semi-Structured Data Processing",
+        "externalUrl": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3555711",
+        "added": "2025-12-23",
+        "pdf": "wanted"
     },
     {
         "id": "akidau2021watermarks",
@@ -1505,6 +2142,32 @@ records = [
         "added": "2020-12-28"
     },
     {
+        "id": "abokhamis2022convergence",
+        "year": 2022,
+        "authors": ["Abo Khamis", "Ngo", "Pichler", "Suciu", "Wang"],
+        "title": "Convergence of Datalog over (Pre-) Semirings",
+        "externalUrl": "https://arxiv.org/pdf/2105.14435.pdf",
+        "journal": "PODS",
+        "added": "2023-03-12"
+    },
+    {
+        "id": "budiu2022dbsp",
+        "year": 2022,
+        "authors": ["Budiu", "McSherry", "Ryzhyk", "Tannen"],
+        "title": "DBSP: Automatic Incremental View Maintenance for Rich Query Languages",
+        "externalUrl": "https://arxiv.org/abs/2203.16684",
+        "added": "2023-02-07"
+    },
+    {
+        "id": "hanus2022logic",
+        "year": 2022,
+        "authors": ["Hanus"],
+        "title": "From Logic to Functional Logic Programs",
+        "externalUrl": "https://arxiv.org/pdf/2205.06841",
+        "journal": "TPLP",
+        "added": "2025-12-11"
+    },
+    {
         "id": "kraft2022actors",
         "year": 2022,
         "authors": ["Kraft", "Kazhamiaka", "Bailis", "Zaharia"],
@@ -1514,6 +2177,15 @@ records = [
         "added": "2022-09-08"
     },
     {
+        "id": "pacak2022functional",
+        "year": 2022,
+        "authors": ["Pacak", "Erdweg"],
+        "title": "Functional Programming with Datalog",
+        "externalUrl": "https://drops.dagstuhl.de/storage/00lipics/lipics-vol222-ecoop2022/LIPIcs.ECOOP.2022.7/LIPIcs.ECOOP.2022.7.pdf",
+        "journal": "ECOOP",
+        "added": "2024-12-01"
+    },
+    {
         "id": "stanford2022safe",
         "year": 2022,
         "authors": ["Stanford"],
@@ -1521,6 +2193,281 @@ records = [
         "externalUrl": "https://www.cis.upenn.edu/~castan/doc/2022/dissertation.pdf",
         "journal": "Dissertation",
         "added": "2022-09-24"
+    },
+    {
+        "id": "zhang2022relational",
+        "year": 2022,
+        "authors": ["Zhang", "Wang", "Willsey", "Tatlock"],
+        "title": "Relational E-matching",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3498696",
+        "journal": "POPL",
+        "added": "2024-06-18"
+    },
+    {
+        "id": "akidau2023difference",
+        "year": 2023,
+        "authors": ["Akidau", "Barbier", "Cseri", "Hueske", "Jones", "Lionheart", "Mills", "Pauliukevich", "Probst", "Semmler", "Sotolongo", "Zhang"],
+        "title": "What’s the Difference? Incremental Processing with Change Queries in Snowflake",
+        "externalUrl": "https://liuyehcf.github.io/resources/paper/Incremental-Processing-with-Change-Queries-in-Snowflake.pdf",
+        "journal": "SIGMOD",
+        "added": "2023-08-22"
+    },
+    {
+        "id": "bhanuka2023flow",
+        "year": 2023,
+        "authors": ["Bhanuka", "Parreaux", "Binder", "Brachthäuser"],
+        "title": "Getting into the Flow: Towards Better Type Error Messages for Constraint-Based Type Inference",
+        "externalUrl": "https://doi.org/10.1145/3622812",
+        "journal": "OOPSLA",
+        "added": "2025-07-22"
+    },
+    {
+        "id": "fent2023asymptotically",
+        "year": 2023,
+        "authors": ["Fent", "Moerkotte", "Neumann"],
+        "title": "Asymptotically Better Query Optimization Using Indexed Algebra",
+        "externalUrl": "http://131.159.16.103/~fent/papers/p2755-fent.pdf",
+        "journal": "VLDB",
+        "added": "2023-08-08"
+    },
+    {
+        "id": "hellerstein2023compiler",
+        "year": 2023,
+        "authors": ["Hellerstein", "Laddad", "Milano", "Power", "Samuel"],
+        "title": "Invited Paper: Initial Steps Toward a Compiler for Distributed Programs",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3584684.3597272",
+        "journal": "ApPLIED",
+        "added": "2024-09-16"
+    },
+    {
+        "id": "kuschewski2023btrblocks",
+        "year": 2023,
+        "authors": ["Kuschewski", "Alhomssi", "Sauerwein", "Leis"],
+        "title": "BtrBlocks: Efficient Columnar Compression for Data Lakes",
+        "externalUrl": "https://www.cs.cit.tum.de/fileadmin/w00cfj/dis/papers/btrblocks.pdf",
+        "journal": "SIGMOD",
+        "added": "2024-05-15"
+    },
+    {
+        "id": "libkin2023sql",
+        "year": 2023,
+        "authors": ["Libkin", "Peterfreund"],
+        "title": "SQL Nulls and Two-Valued Logic",
+        "externalUrl": "https://www.pure.ed.ac.uk/ws/portalfiles/portal/341639713/SQL_Nulls_LIBKIN_DOA03092022_AFV_CC_BY.pdf",
+        "journal": "PODS",
+        "added": "2024-04-15"
+    },
+    {
+        "id": "madsen2023unification",
+        "year": 2023,
+        "authors": ["Madsen", "van de Pol", "Henriksen"],
+        "title": "Fast and Efficient Boolean Unification for Hindley-Milner-Style Type and Effect Systems",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3622816",
+        "journal": "OOPSLA2",
+        "added": "2025-03-23",
+        "pdf": "wanted"
+    },
+    {
+        "id": "sanca2023analytical",
+        "year": 2023,
+        "authors": ["Sanca", "Ailamaki"],
+        "title": "Analytical Engines With Context-Rich Processing: Towards Efficient Next-Generation Analytics",
+        "externalUrl": "https://arxiv.org/pdf/2212.07517.pdf",
+        "journal": "ICDE",
+        "added": "2023-07-31"
+    },
+    {
+        "id": "verwiebe2023windows",
+        "year": 2023,
+        "authors": ["Verwiebe", "Grulich", "Traub", "Markl"],
+        "title": "Survey of window types for aggregation in stream processing systems",
+        "externalUrl": "https://link.springer.com/article/10.1007/s00778-022-00778-6",
+        "journal": "VLDB",
+        "added": "2023-02-21"
+    },
+    {
+        "id": "zhang2023egglog",
+        "year": 2023,
+        "authors": ["Zhang", "Wang", "Flatt", "Cao", "Zucker", "Rosenthal", "Tatlock", "Willsey"],
+        "title": "Better Together: Unifying Datalog and Equality Saturation",
+        "externalUrl": "https://arxiv.org/abs/2304.04332",
+        "journal": "PLDI",
+        "added": "2024-02-13"
+    },
+    {
+        "id": "huang2024aggregation",
+        "year": 2024,
+        "authors": ["Huang", "Damalapati", "Wu"],
+        "title": "Aggregation Consistency Errors in Semantic Layers and How to Avoid Them",
+        "externalUrl": "https://arxiv.org/pdf/2307.00417",
+        "added": "2024-06-23"
+    },
+    {
+        "id": "huang2024lightweight",
+        "year": 2024,
+        "authors": ["Huang", "Wu"],
+        "title": "Lightweight Materialization for Fast Dashboards Over Joins",
+        "externalUrl": "https://arxiv.org/pdf/2308.12480",
+        "journal": "SIGMOD",
+        "added": "2024-06-23"
+    },
+    {
+        "id": "hyde2024measures",
+        "year": 2024,
+        "authors": ["Hyde", "Fremlin"],
+        "title": "Measures in SQL",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3626246.3653374",
+        "journal": "SIGMOD",
+        "added": "2024-06-18"
+    },
+    {
+        "id": "kiselyov2024metaocaml",
+        "year": 2024,
+        "authors": ["Kiselyov"],
+        "title": "MetaOCaml: Ten Years Later",
+        "externalUrl": "https://okmij.org/ftp/meta-programming/design-10.pdf",
+        "journal": "FLOPS",
+        "added": "2025-11-28"
+    },
+    {
+        "id": "laddad2024suki",
+        "year": 2024,
+        "authors": ["Laddad", "Cheung", "Hellerstein"],
+        "title": "Suki: Choreographed Distributed Dataflow in Rust",
+        "externalUrl": "https://arxiv.org/pdf/2406.14733v1",
+        "added": "2024-06-27"
+    },
+    {
+        "id": "liu2024udf",
+        "year": 2024,
+        "authors": ["Liu", "Arulaj", "Orso"],
+        "title": "A Framework For Inferring Properties of User-Defined Functions",
+        "externalUrl": "https://dl.acm.org/doi/10.1145/3597503.3639147",
+        "journal": "ICSE",
+        "added": "2024-06-28",
+        "pdf": "wanted"
+    },
+    {
+        "id": "neumann2024critique",
+        "year": 2024,
+        "authors": ["Neumann", "Leis"],
+        "title": "A Critique of Modern SQL And A Proposal Towards A Simple and Expressive Query Language",
+        "externalUrl": "https://www.cidrdb.org/cidr2024/papers/p48-neumann.pdf",
+        "journal": "CIDR",
+        "added": "2024-04-15"
+    },
+    {
+        "id": "ngom2024mallet",
+        "year": 2024,
+        "authors": ["Ngom", "Kraska"],
+        "title": "Mallet: SQL Dialect Translation with LLM Rule Generation",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3663742.3663973",
+        "journal": "SIGMOD",
+        "added": "2024-06-17",
+        "pdf": "wanted"
+    },
+    {
+        "id": "patel2024lotus",
+        "year": 2024,
+        "authors": ["Patel", "Guestrin", "Jha", "Zaharia"],
+        "title": "LOTUS: Enabling Semantic Queries with LLMs Over Tables of Unstructured and Structured Data",
+        "externalUrl": "https://arxiv.org/pdf/2407.11418v1",
+        "added": "2024-11-04"
+    },
+    {
+        "id": "power2024wrapping",
+        "year": 2024,
+        "authors": ["Power", "Achalla", "Cottone", "Macasaet", "Hellerstein"],
+        "title": "Wrapping Rings in Lattices: An Algebraic Symbiosis of Incremental View Maintenance and Eventual Consistency",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3642976.3653031",
+        "journal": "PaPoC",
+        "added": "2024-06-15",
+        "pdf": "wanted"
+    },
+    {
+        "id": "rajan2024welding",
+        "year": 2024,
+        "authors": ["Rajan", "Rastogi", "Lal"],
+        "title": "Welding Natural Language Queries to Analytics IRs with LLMs",
+        "externalUrl": "https://www.cidrdb.org/cidr2024/papers/p79-rajan.pdf",
+        "journal": "CIDR",
+        "added": "2024-02-09"
+    },
+    {
+        "id": "segeljakt2024aqualang",
+        "year": 2024,
+        "authors": ["Segeljakt", "Haridi", "Carbone"],
+        "title": "AquaLang: A Dataflow Programming Language",
+        "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3629104.3666030",
+        "journal": "DEBS",
+        "added": "2024-09-13"
+    },
+    {
+        "id": "shute2024pipe",
+        "year": 2024,
+        "authors": ["Shute", "Bales", "Brown", "Browne", "Dolphin", "Kudtarkar", "Litvinov", "Ma", "Morcos", "Shen", "Wilhite", "Wu", "Yu"],
+        "title": "SQL Has Problems. We Can Fix Them: Pipe Syntax In SQL",
+        "externalUrl": "https://www.vldb.org/pvldb/vol17/p4051-shute.pdf",
+        "journal": "VLDB",
+        "added": "2024-09-16"
+    },
+    {
+        "id": "zeng2024columnar",
+        "year": 2024,
+        "authors": ["Zeng", "Hui", "Shen", "Pavlo", "McKinney", "Zhang"],
+        "title": "An Empirical Evaluation of Columnar Storage Formats",
+        "externalUrl": "https://www.vldb.org/pvldb/vol17/p148-zeng.pdf",
+        "journal": "VLDB",
+        "added": "2024-05-15"
+    },
+    {
+        "id": "he2025ivm",
+        "year": 2025,
+        "authors": ["He"],
+        "title": "Bridging the gap between Incremental View Maintenance and Query Plan",
+        "externalUrl": "https://qiyanghe1998.github.io/static/files/ivm-report.pdf",
+        "added": "2025-05-05"
+    },
+    {
+        "id": "power2025free",
+        "year": 2025,
+        "authors": ["Power", "Koutris", "Hellerstein"],
+        "title": "The Free Termination Property of Queries Over Time",
+        "externalUrl": "https://arxiv.org/pdf/2502.00222",
+        "added": "2025-02-06"
+    },
+    {
+        "id": "zhao2025flowlog",
+        "year": 2025,
+        "authors": ["Zhao", "Yu", "Rao", "Frisk", "Fan", "Koutris"],
+        "title": "FlowLog: Efficient and Extensible Datalog via Incrementality",
+        "externalUrl": "https://arxiv.org/pdf/2511.00865",
+        "added": "2025-11-17"
+    },
+    {
+        "id": "aref2026rel",
+        "year": 2026,
+        "authors": ["Aref", "Guagliardo", "Kastrinis", "Libkin", "Marsault", "Martens", "McGrath", "Murlak", "Nystrom", "Peterfreund", "Rogers", "Sirangelo", "Vrgoč", "Zhao", "Zreika"],
+        "title": "Rel: A Programming Language for Relational Data",
+        "externalUrl": "https://arxiv.org/pdf/2504.10323v2",
+        "added": "2026-09-11"
+    },
+    {
+        "id": "brucato2026deql",
+        "year": 2026,
+        "authors": ["Brucato", "Kholodkov", "Little", "Mayer", "Nguyen"],
+        "title": "DeQL: A Decision Query Language for Prescriptive Analytics over Relational Data",
+        "externalUrl": "https://arxiv.org/pdf/2606.19751",
+        "added": "2026-11-12"
+    },
+    {
+        "id": "shute2026semantic",
+        "year": 2026,
+        "authors": ["Shute", "Zheng", "Kudtarkar"],
+        "title": "Semantic Data Modeling, Graph Query, and SQL, Together at Last?",
+        "externalUrl": "https://vldb.org/cidrdb/papers/2026/p11-shute.pdf",
+        "journal": "CIDR",
+        "added": "2025-12-21"
     },
 ]
 # END RECORDS
