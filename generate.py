@@ -2498,8 +2498,11 @@ def main(args):
                        if r.get('file')
                        and not os.path.exists(os.path.join(CACHE,
                                                            r['file']))]
-            for m in missing:
+            for m in missing[:5]:
                 print(f'warning: cache/{m} is missing', file=sys.stderr)
+            if len(missing) > 5:
+                print(f'warning: ... and {len(missing) - 5} more files '
+                      f'missing from cache/', file=sys.stderr)
         print(f'OK ({len(records)} papers)')
     elif args == ['--format']:
         write_records(records)
