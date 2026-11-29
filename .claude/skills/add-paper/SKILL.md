@@ -32,11 +32,10 @@ Otherwise its `pdf` status says why not:
 | wanted | `"pdf": "wanted"` | `--add` when the PDF is not found |
 | unavailable | `"pdf": "unavailable"`, `"pdfNote": "why"` | `--give-up KEY REASON` |
 
-A wanted PDF is *overdue* 14 days after the paper was added, or after
-its `wantedSince` date if it has one (set that to restart the clock).
-`./generate.py --check`, which the pre-commit hook runs, prints a
-reminder of the overdue ones on every commit, and `./generate.py
---missing` lists every wanted PDF with its age. A wanted PDF goes to
+`./generate.py --check`, which the pre-commit hook runs, says how
+many PDFs are missing, and `./generate.py --missing` lists them. There
+is no deadline; the user fills them in when they choose. A wanted PDF
+goes to
 "have it" with `--attach`, or is retired with `--give-up`; an
 unavailable one can still be attached later if a copy turns up.
 
@@ -190,9 +189,8 @@ When the user replies:
   such as `3629104.3666030.pdf`), and use the one whose first page
   matches. If several papers are outstanding, match each file to its
   paper by its first page. If none match, ask for the path.
-- **"later"** (or "skip"): leave it wanted. Tell the user it will be
-  overdue on <added + 14 days>, and that the commit hook and
-  `/add-paper missing` will remind them.
+- **"later"** (or "skip"): leave it wanted. Tell the user that
+  `/add-paper missing` will pick it up.
 - **"give up"**: run `./generate.py --give-up <id> '<reason>'`,
   where the reason says what you tried, e.g. `ACM only; no open copy`.
 
@@ -217,9 +215,8 @@ git diff --stat
 ```
 
 Show the user the new record (from `git diff generate.py`) and the
-size of the downloaded PDF, or that its PDF is wanted. If `--check`
-printed a reminder of overdue PDFs, pass it on in one line, with the
-count, and offer `/add-paper missing`. Do not commit unless the user asks; when
+size of the downloaded PDF, or that its PDF is wanted. Do not commit
+unless the user asks; when
 they do, a message like `Add paper "<title>"` is the convention.
 
 `site/cache/` is not in git. Never `git add` anything under it. Never put
@@ -229,14 +226,13 @@ fails if `site/` holds anything but `index.html` and `cache/`.
 ## Working through the backlog
 
 If `$ARGUMENTS` is `missing` (or the user asks to fill in missing
-PDFs), run `./generate.py --missing`. It lists the wanted PDFs, oldest
-first, marking the overdue ones; and any records whose file is not in
+PDFs), run `./generate.py --missing`. It lists the wanted PDFs, and any records whose file is not in
 `site/cache/` (restore those from another sandbox or download them
 again). Unavailable PDFs are not listed; the user has given up on them.
 
 First run `./generate.py --fetch-wanted`, which tries the automatic
 search on every wanted PDF and attaches those it finds. Then, for each
-paper still wanted, oldest first, look further as in step 4. Ask the
+paper still wanted, look further as in step 4. Ask the
 user only for those you still cannot get, as in step 5, a batch of at
 most ten at a time; for each, they may reply with the file, "later" or
 "give up".

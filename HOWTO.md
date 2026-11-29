@@ -108,12 +108,9 @@ A record either has its PDF (`site/cache/<id>.pdf`), or a `pdf` status
 of `wanted` (still to be found) or `unavailable` (given up, with a
 `pdfNote` saying why).
 
-* A wanted PDF is **overdue** 14 days after the paper was added. The
-  pre-commit hook (`./generate.py --check`) reminds you of overdue PDFs
-  on every commit. To restart the clock, give the record
-  `"wantedSince": "YYYY-MM-DD"`; it then counts from that date.
-* `./generate.py --missing` lists the wanted PDFs, oldest first, with
-  their age; `/add-paper missing` works through them.
+* `./generate.py --check`, and so the pre-commit hook, says how many
+  PDFs are missing. `./generate.py --missing` lists them;
+  `/add-paper missing` works through them.
 * `./generate.py --fetch KEY [URL]` looks for a wanted PDF again, and
   `./generate.py --fetch-wanted` does so for all of them.
 * `./generate.py --attach KEY PATH` attaches a PDF and clears the
@@ -126,7 +123,7 @@ of `wanted` (still to be found) or `unavailable` (given up, with a
 | Command | What it does |
 | --- | --- |
 | `./generate.py` | Regenerate `site/index.html` |
-| `./generate.py --check` | Validate everything; remind you of overdue PDFs |
+| `./generate.py --check` | Validate everything; say how many PDFs are missing |
 | `./generate.py --add JSON [--download URL]` | Add a paper, downloading its PDF if it can |
 | `./generate.py --id JSON` | Show the id `--add` would suggest |
 | `./generate.py --rename OLD NEW` | Change an id (before it is published) |

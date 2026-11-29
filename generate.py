@@ -26,8 +26,8 @@
 #   ./generate.py --check      Validate the records, check that
 #                              site/index.html is up to date and that
 #                              site/ holds nothing else, report files
-#                              missing from the cache, and remind you of
-#                              overdue PDFs.
+#                              missing from the cache, and say how many
+#                              PDFs are wanted.
 #   ./generate.py --add JSON [--download URL]
 #                              Add a record (a JSON object), giving it
 #                              an id unless it has one, rewrite this
@@ -56,7 +56,7 @@
 #                              Mark the PDF of record KEY unavailable,
 #                              so that it is no longer reported as
 #                              wanted.
-#   ./generate.py --missing    List the wanted PDFs, oldest first, and
+#   ./generate.py --missing    List the wanted PDFs, and
 #                              the records whose file is not in
 #                              site/cache/.
 #   ./generate.py --id JSON    Print the id that --add would suggest for
@@ -89,10 +89,6 @@
 #                    (or <id>.<format>).
 #   pdfNote          str, optional, only with "pdf". Why the PDF is
 #                    missing, e.g. "ACM only; no open copy".
-#   wantedSince      str, optional, only with "pdf": "wanted". Date,
-#                    YYYY-MM-DD, from which the wanted PDF counts as
-#                    outstanding, if not the date it was added; set it
-#                    to restart the clock on an overdue PDF.
 #
 # Ids are in the style of BibTeX keys from Google Scholar: the first
 # author's surname, the year, and the first significant word of the
@@ -117,11 +113,10 @@
 # honestly and makes no attempt to get around such blocks.
 #
 # The PDF lifecycle: a paper is added with its PDF, or, if the PDF
-# cannot be got at once, with "pdf": "wanted". A wanted PDF is overdue
-# OVERDUE_DAYS after the paper was added (or after its wantedSince
-# date); --check warns about overdue
-# PDFs, so the pre-commit hook reminds you on every commit. --attach or
-# --fetch resolves it; --give-up retires it as "unavailable".
+# cannot be got at once, with "pdf": "wanted". --check, and so the
+# pre-commit hook, says how many are wanted, and --missing lists them.
+# --attach or --fetch resolves one; --give-up retires it as
+# "unavailable".
 #
 # Only site/ is served (on marmite, by Tomcat). It holds index.html,
 # which is in git, and cache/, the PDFs, which is not. Nothing else
@@ -151,8 +146,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/612201.612243",
         "journal": "ACM",
         "added": "2025-07-30",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "mccarthy1960recursive",
@@ -162,8 +156,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/367177.367199",
         "journal": "ACM",
         "added": "2025-07-30",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "butz1970hilbert",
@@ -188,8 +181,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/321796.321811",
         "journal": "ACM",
         "added": "2024-12-21",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "gordon1978metalanguage",
@@ -199,8 +191,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/512760.512773",
         "journal": "POPL",
         "added": "2025-10-27",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "milner1978polymorphism",
@@ -224,8 +215,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/10.1145/320107.320115",
         "journal": "TODS",
         "added": "2025-11-27",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "selinger1979access",
@@ -244,8 +234,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/10.1145/582318.582345",
         "journal": "SIGMOD",
         "added": "2025-11-27",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "damas1982principal",
@@ -303,8 +292,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/6012.15399",
         "journal": "PODS",
         "added": "2025-12-21",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "bancilhon1986naive",
@@ -314,8 +302,7 @@ records = [
         "externalUrl": "https://doi.org/10.1007/978-1-4612-4980-1_17",
         "journal": "On Knowledge Base Systems",
         "added": "2021-08-07",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "blakeley1986efficiently",
@@ -470,8 +457,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/141471.141540",
         "journal": "LISP/FP",
         "added": "2025-03-19",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "pettersson1992patternmatch",
@@ -608,8 +594,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/224164.224195",
         "journal": "FPCA",
         "added": "2025-02-02",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "sheard1995type",
@@ -618,8 +603,7 @@ records = [
         "title": "Type Safe Abstractions Using Program Generators",
         "externalUrl": "https://citeseerx.ist.psu.edu/document?repid=rep1&type=pdf&doi=8bf5b2a878b5c7251d08f538cd40595c812a947c",
         "added": "2024-12-07",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "turner1995elementary",
@@ -756,8 +740,7 @@ records = [
         "externalUrl": "https://doi.org/10.1145/263699.263710",
         "journal": "POPL",
         "added": "2025-12-23",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "milner1997definition",
@@ -875,8 +858,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/342009.335420",
         "journal": "SIGMOD",
         "added": "2024-05-29",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "bellamkonda2000analytic",
@@ -894,8 +876,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/377674.377676",
         "journal": "TODS",
         "added": "2025-06-22",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "lewis2000implicit",
@@ -905,8 +886,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/325694.325708",
         "journal": "POPL",
         "added": "2026-06-22",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "roy2000multiquery",
@@ -956,8 +936,7 @@ records = [
         "title": "The universal resolving algorithm and its correctness: inverse computation in a functional language",
         "externalUrl": "https://doi.org/10.1016/S0167-6423(02)00023-0",
         "added": "2025-12-11",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "cadoli2002combining",
@@ -1047,8 +1026,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/10.5555/1765931.1765939",
         "journal": "CC",
         "added": "2025-06-22",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "fagin2003optimal",
@@ -1446,8 +1424,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/10.1145/1952746.1961297",
         "journal": "Queue",
         "added": "2024-05-10",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "odersky2011scala",
@@ -1538,8 +1515,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/2213836.2213961",
         "journal": "SIGMOD",
         "added": "2024-04-01",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "ngo2012worstcase",
@@ -1776,8 +1752,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/10.1145/2882903.2915210",
         "journal": "SIGMOD",
         "added": "2024-06-26",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "camacho2016pigreuse",
@@ -1843,8 +1818,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/2939502.2939506",
         "journal": "HILDA",
         "added": "2024-04-01",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "akidau2017foundations",
@@ -1985,8 +1959,7 @@ records = [
         "externalUrl": "https://www.trs.css.i.nagoya-u.ac.jp/~sakai/papers/PPDP2018.pdf",
         "journal": "PPDP",
         "added": "2025-12-14",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "sax2018streams",
@@ -2057,8 +2030,7 @@ records = [
         "externalUrl": "https://www.ssrc.ucsc.edu/media/pubs/290fdd42d433318fb376ae0381db4e7bc6ed1ae5.pdf",
         "journal": "USENIX ATC",
         "added": "2023-06-22",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "do2020sort",
@@ -2111,8 +2083,7 @@ records = [
         "title": "Hybrid Ontology-Oriented Programming for Semi-Structured Data Processing",
         "externalUrl": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3555711",
         "added": "2025-12-23",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "akidau2021watermarks",
@@ -2283,8 +2254,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3622816",
         "journal": "OOPSLA2",
         "added": "2025-03-23",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "sanca2023analytical",
@@ -2364,8 +2334,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/10.1145/3597503.3639147",
         "journal": "ICSE",
         "added": "2024-06-28",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "neumann2024critique",
@@ -2384,8 +2353,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3663742.3663973",
         "journal": "SIGMOD",
         "added": "2024-06-17",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "patel2024lotus",
@@ -2403,8 +2371,7 @@ records = [
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3642976.3653031",
         "journal": "PaPoC",
         "added": "2024-06-15",
-        "pdf": "wanted",
-        "wantedSince": "2026-11-28"
+        "pdf": "wanted"
     },
     {
         "id": "rajan2024welding",
@@ -2503,15 +2470,11 @@ SITE_ENTRIES = {'index.html', 'cache'}
 SELF = os.path.abspath(__file__)
 
 FIELDS = ['id', 'year', 'authors', 'title', 'format', 'externalUrl',
-          'presentationUrl', 'journal', 'added', 'pdf', 'pdfNote',
-          'wantedSince']
+          'presentationUrl', 'journal', 'added', 'pdf', 'pdfNote']
 REQUIRED = ['id', 'year', 'authors', 'title', 'added']
 STRING_FIELDS = ['id', 'title', 'format', 'externalUrl', 'presentationUrl',
-                 'journal', 'added', 'pdf', 'pdfNote', 'wantedSince']
+                 'journal', 'added', 'pdf', 'pdfNote']
 PDF_STATES = ['wanted', 'unavailable']
-# A wanted PDF is overdue this many days after its paper was added (or
-# after its wantedSince date).
-OVERDUE_DAYS = 14
 # Largest file that will be downloaded.
 MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024
 
@@ -2572,21 +2535,9 @@ def file_present(r):
             and os.path.exists(os.path.join(CACHE, file_name(r))))
 
 
-def wanted_since(r):
-    """The date from which r's wanted PDF counts as outstanding."""
-    return r.get('wantedSince', r['added'])
-
-
-def age_days(r):
-    """Days since r's PDF became wanted."""
-    since = datetime.date.fromisoformat(wanted_since(r))
-    return (datetime.date.today() - since).days
-
-
 def wanted(recs):
-    """Returns the records whose PDF is wanted, oldest first."""
-    return sorted((r for r in recs if r.get('pdf') == 'wanted'),
-                  key=wanted_since)
+    """Returns the records whose PDF is wanted."""
+    return [r for r in recs if r.get('pdf') == 'wanted']
 
 
 def find_record(recs, key):
@@ -2661,12 +2612,8 @@ def validate(recs):
             if i in ids:
                 errors.append(f'{name}: id is also used by "{ids[i]}"')
             ids[i] = r.get('title')
-        for k in ['added', 'wantedSince']:
-            if (k in r or k == 'added') and not is_date(r.get(k)):
-                errors.append(f'{name}: {k} must be a date, YYYY-MM-DD')
-        if 'wantedSince' in r and r.get('pdf') != 'wanted':
-            errors.append(f'{name}: wantedSince is only allowed with '
-                          f'"pdf": "wanted"')
+        if not is_date(r.get('added')):
+            errors.append(f'{name}: added must be a date, YYYY-MM-DD')
         if 'pdf' in r and r['pdf'] not in PDF_STATES:
             errors.append(f'{name}: pdf must be one of '
                           f'{", ".join(PDF_STATES)}')
@@ -2895,7 +2842,7 @@ def pdf_has_title(path, title):
 
 
 def mark_have_pdf(r):
-    for k in ['pdf', 'pdfNote', 'format', 'wantedSince']:
+    for k in ['pdf', 'pdfNote', 'format']:
         r.pop(k, None)
 
 
@@ -2978,35 +2925,23 @@ def main(args):
                 print(f'warning: ... and {len(missing) - 5} more files '
                       f'missing from site/cache/', file=sys.stderr)
         w = wanted(records)
-        overdue = [r for r in w if age_days(r) > OVERDUE_DAYS]
-        if overdue:
-            print(f'reminder: {len(overdue)} of the {len(w)} wanted PDFs '
-                  f'are overdue (wanted for more than {OVERDUE_DAYS} days). '
-                  f'Run /add-paper missing, or ./generate.py --missing. '
-                  f'Oldest:', file=sys.stderr)
-            for r in overdue[:3]:
-                print(f'reminder:   {wanted_since(r)}  {r["id"]}  '
-                      f'{r["title"]}', file=sys.stderr)
-        elif w:
-            print(f'{len(w)} wanted PDFs, none overdue', file=sys.stderr)
+        if w:
+            print(f'{len(w)} PDFs are missing; see ./generate.py --missing',
+                  file=sys.stderr)
         print(f'OK ({len(records)} papers)')
     elif args == ['--format']:
         write_records(records)
     elif args == ['--missing']:
         w = wanted(records)
         for r in w:
-            days = age_days(r)
-            flag = ' OVERDUE' if days > OVERDUE_DAYS else ''
             note = f'  ({r["pdfNote"]})' if r.get('pdfNote') else ''
-            print(f'{wanted_since(r)} {days:4d}d{flag}  {r["id"]}  '
-                  f'{r["title"]} ({r["year"]}){note}')
+            print(f'{r["id"]}  {r["title"]} ({r["year"]}){note}')
             print(f'      {r.get("externalUrl", "(no externalUrl)")}')
         lost = [r for r in records if file_expected(r) and not file_present(r)]
         for r in lost:
             print(f'not in cache: site/cache/{file_name(r)}  {r["title"]}')
         given_up = sum(r.get('pdf') == 'unavailable' for r in records)
-        overdue = sum(age_days(r) > OVERDUE_DAYS for r in w)
-        print(f'{len(w)} wanted ({overdue} overdue), {len(lost)} not in '
+        print(f'{len(w)} wanted, {len(lost)} not in '
               f'cache, {given_up} unavailable, of {len(records)} papers',
               file=sys.stderr)
     elif args and args[0] == '--id' and len(args) == 2:
@@ -3033,7 +2968,6 @@ def main(args):
         if file_expected(r):
             die([f'{r["id"]} already has its file, {file_name(r)}'])
         r['pdf'] = 'unavailable'
-        r.pop('wantedSince', None)
         if len(args) == 3:
             r['pdfNote'] = args[2]
         save(records)
