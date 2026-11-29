@@ -32,7 +32,8 @@ Otherwise its `pdf` status says why not:
 | wanted | `"pdf": "wanted"` | `--add` when the PDF is not found |
 | unavailable | `"pdf": "unavailable"`, `"pdfNote": "why"` | `--give-up KEY REASON` |
 
-A wanted PDF is *overdue* 14 days after the paper was added.
+A wanted PDF is *overdue* 14 days after the paper was added, or after
+its `wantedSince` date if it has one (set that to restart the clock).
 `./generate.py --check`, which the pre-commit hook runs, prints a
 reminder of the overdue ones on every commit, and `./generate.py
 --missing` lists every wanted PDF with its age. A wanted PDF goes to

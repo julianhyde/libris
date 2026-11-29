@@ -16,5 +16,16 @@
 #
 # Refuses a commit if the records are invalid, site/index.html is
 # stale, or site/ holds anything other than index.html and cache/.
+#
+# It checks what is being committed (the staged files, copied to a
+# temporary directory), not the working tree, so that a fix that is not
+# staged cannot hide a broken commit. The copy has no site/cache/, so
+# files missing from the cache are not reported here; run
+# ./generate.py --check in the sandbox for that.
+#
 # Enable with: git config core.hooksPath hooks
-exec "$(git rev-parse --show-toplevel)/generate.py" --check
+set -e
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git checkout-index --all --prefix="$tmp/"
+python3 -I "$tmp/generate.py" --check

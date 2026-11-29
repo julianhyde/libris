@@ -110,7 +110,8 @@ of `wanted` (still to be found) or `unavailable` (given up, with a
 
 * A wanted PDF is **overdue** 14 days after the paper was added. The
   pre-commit hook (`./generate.py --check`) reminds you of overdue PDFs
-  on every commit.
+  on every commit. To restart the clock, give the record
+  `"wantedSince": "YYYY-MM-DD"`; it then counts from that date.
 * `./generate.py --missing` lists the wanted PDFs, oldest first, with
   their age; `/add-paper missing` works through them.
 * `./generate.py --fetch KEY [URL]` looks for a wanted PDF again, and
@@ -146,7 +147,8 @@ git config core.hooksPath hooks
 
 The pre-commit hook refuses a commit if a record is invalid, the
 records are out of order, `site/index.html` is stale, or `site/`
-holds anything it should not.
+holds anything it should not. It checks the staged files, not the
+working tree, so what it passes is what is committed.
 
 ## Serving on marmite
 
