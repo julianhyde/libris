@@ -27,13 +27,25 @@
 #                              site/index.html is up to date and that
 #                              site/ holds nothing else, and report
 #                              records whose file is not in the cache.
-#   ./generate.py --add JSON   Add a record (a JSON object), rewrite
-#                              this file and regenerate
-#                              site/index.html.
-#   ./generate.py --add JSON --download URL
-#                              As --add, and first download URL to
-#                              site/cache/<file>. The record must have
-#                              "file". Fails unless the result is a PDF.
+#   ./generate.py --add JSON [--download URL]
+#                              Add a record (a JSON object), rewrite
+#                              this file and regenerate site/index.html.
+#                              Unless the record says "pdf":
+#                              "unavailable", first look for its PDF
+#                              (see "Finding PDFs" below), trying URL
+#                              first if given. If one is found, it goes
+#                              in site/cache/ and the record gets a
+#                              "file" (named by the convention unless
+#                              the record names it); if not, the record
+#                              gets "pdf": "wanted". A failed download
+#                              never stops the paper being added.
+#   ./generate.py --fetch KEY [URL]
+#                              Look for the PDF of the record KEY (its
+#                              title, file or externalUrl), trying URL
+#                              first if given, and attach it if found.
+#                              Exits with 1 if none is found.
+#   ./generate.py --fetch-wanted
+#                              --fetch every wanted PDF.
 #   ./generate.py --missing    List the papers whose PDF is wanted,
 #                              oldest first, and those whose "file" is
 #                              not in site/cache/.
@@ -67,6 +79,14 @@
 #   pdfNote          str, optional, only with "pdf". Why the PDF is
 #                    missing, e.g. "ACM only; no open copy".
 #
+# Finding PDFs: the candidates are, in order, the URL given, the arXiv
+# PDF (if externalUrl is on arXiv), the open-access copies that OpenAlex
+# and Semantic Scholar know of, and externalUrl itself. Each is
+# downloaded in turn; the first that is a PDF and whose first pages
+# contain the record's title is taken. Publishers that refuse scripts
+# (such as ACM) are simply skipped over; this script identifies itself
+# honestly and makes no attempt to get around such blocks.
+#
 # The PDF lifecycle: a paper is added with a "file" (its PDF is in
 # site/cache/), or, if the PDF cannot be got at once, with
 # "pdf": "wanted". A wanted PDF is overdue OVERDUE_DAYS after the paper
@@ -84,7 +104,10 @@ import html
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
+import urllib.parse
 import urllib.request
 
 # BEGIN RECORDS
@@ -2592,20 +2615,124 @@ def write_index(recs):
         f.write(render(recs))
 
 
+USER_AGENT = 'libris/1.0 (a personal library of papers)'
+
+
+def http_get(url, accept='*/*', timeout=60):
+    req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT,
+                                               'Accept': accept})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def get_json(url):
+    return json.loads(http_get(url, 'application/json', timeout=30))
+
+
 def download(url, path):
-    req = urllib.request.Request(url, headers={
-        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) libris/1.0',
-        'Accept': 'application/pdf,*/*'})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        data = resp.read()
+    """Downloads url to path; fails unless it is a PDF."""
+    data = http_get(url, 'application/pdf,*/*')
     if not data.startswith(b'%PDF'):
-        raise ValueError(f'{url} did not return a PDF '
-                         f'(got {data[:40]!r}...)')
+        raise ValueError(f'not a PDF (got {data[:20]!r}...)')
     tmp = path + '.part'
     with open(tmp, 'wb') as f:
         f.write(data)
     os.replace(tmp, path)
     return len(data)
+
+
+def doi_of(r):
+    m = re.search(r'(10\.\d{4,9}/[^\s?#]+)', r.get('externalUrl', ''))
+    return m.group(1).rstrip('.') if m else None
+
+
+def arxiv_of(r):
+    m = re.search(r'arxiv\.org/(?:abs|pdf)/([a-z-]*/?\d+\.?\d*(?:v\d+)?)',
+                  r.get('externalUrl', ''))
+    return m.group(1).removesuffix('.pdf') if m else None
+
+
+def similar_title(a, b):
+    a, b = normalize_title(a), normalize_title(b)
+    return a == b or a.startswith(b) or b.startswith(a)
+
+
+def candidate_urls(r, given=None):
+    """Returns the URLs at which r's PDF might be, best first."""
+    urls = [given] if given else []
+    a = arxiv_of(r)
+    if a:
+        urls.append(f'https://arxiv.org/pdf/{a}')
+    d = doi_of(r)
+    try:
+        if d:
+            w = get_json('https://api.openalex.org/works/doi:'
+                         + urllib.parse.quote(d))
+        else:
+            w = get_json('https://api.openalex.org/works?per-page=1&search='
+                         + urllib.parse.quote(r['title']))['results'][0]
+        if similar_title(w.get('title') or '', r['title']):
+            locs = [w.get('best_oa_location') or {}] + w.get('locations', [])
+            urls += [l['pdf_url'] for l in locs if l.get('pdf_url')]
+    except Exception:
+        pass
+    try:
+        key = f'DOI:{d}' if d else f'ARXIV:{a}' if a else None
+        if key:
+            p = get_json('https://api.semanticscholar.org/graph/v1/paper/'
+                         + urllib.parse.quote(key)
+                         + '?fields=title,openAccessPdf,externalIds')
+            if (p.get('openAccessPdf') or {}).get('url'):
+                urls.append(p['openAccessPdf']['url'])
+            x = (p.get('externalIds') or {}).get('ArXiv')
+            if x:
+                urls.append(f'https://arxiv.org/pdf/{x}')
+    except Exception:
+        pass
+    if r.get('externalUrl'):
+        urls.append(r['externalUrl'])
+    seen = set()
+    return [u for u in urls if not (u in seen or seen.add(u))]
+
+
+def pdf_has_title(path, title):
+    """Whether the first pages of the PDF at path contain title."""
+    try:
+        text = subprocess.run(['pdftotext', '-l', '2', path, '-'],
+                              capture_output=True, text=True,
+                              timeout=60).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    text = normalize_title(text)
+    words = [w for w in normalize_title(title).split() if len(w) > 3]
+    return bool(words) and sum(w in text for w in words) >= 0.7 * len(words)
+
+
+def fetch_pdf(r, given=None):
+    """Looks for r's PDF; if found, puts it in site/cache/ and sets
+    r['file']. Returns (url, size) or (None, list of reasons)."""
+    name = r.get('file') or default_file(r)
+    reasons = []
+    os.makedirs(CACHE, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, 'paper.pdf')
+        for url in candidate_urls(r, given):
+            try:
+                n = download(url, path)
+            except Exception as e:
+                reasons.append(f'{url}: {str(e)[:80]}')
+                continue
+            if not pdf_has_title(path, r['title']):
+                reasons.append(f'{url}: a PDF, but its first pages do not '
+                               f'contain the title (scanned, or the wrong '
+                               f'paper?)')
+                continue
+            os.replace(path, os.path.join(CACHE, name))
+            r['file'] = name
+            r.pop('pdf', None)
+            r.pop('pdfNote', None)
+            return url, n
+    return None, reasons or ['no candidate URLs']
 
 
 def die(errors):
@@ -2719,31 +2846,75 @@ def main(args):
         print(f'Attached site/cache/{r["file"]} ({len(data)} bytes) to '
               f'"{r["title"]}"; wrote site/index.html')
     elif args and args[0] == '--add' and len(args) in (2, 4):
+        if len(args) == 4 and args[2] != '--download':
+            die(['usage: --add JSON [--download URL]'])
         r = json.loads(args[1])
         r.setdefault('added', datetime.date.today().isoformat())
-        if 'file' not in r:
-            r.setdefault('pdf', 'wanted')
+        given = args[3] if len(args) == 4 else None
+        if r.get('file') and os.path.exists(os.path.join(CACHE, r['file'])):
+            pass
+        elif r.get('pdf') == 'unavailable':
+            r.pop('file', None)
+        else:
+            file = r.pop('file', None)
+            r.pop('pdf', None)
+            errors = validate(records + [dict(r, pdf='wanted')])
+            if errors:
+                die(errors)
+            if file:
+                r['file'] = file
+            url, info = fetch_pdf(r, given)
+            if url:
+                print(f'Downloaded site/cache/{r["file"]} ({info} bytes) '
+                      f'from {url}')
+            else:
+                r.pop('file', None)
+                r['pdf'] = 'wanted'
+                print('No PDF found; the PDF is wanted. Tried:',
+                      file=sys.stderr)
+                for m in info:
+                    print(f'  {m}', file=sys.stderr)
         recs = records + [r]
         errors = validate(recs)
         if errors:
+            if r.get('file'):
+                os.remove(os.path.join(CACHE, r['file']))
             die(errors)
-        if len(args) == 4:
-            if args[2] != '--download' or not r.get('file'):
-                die(['--download requires a record with "file"'])
-            os.makedirs(CACHE, exist_ok=True)
-            n = download(args[3], os.path.join(CACHE, r['file']))
-            print(f'Downloaded site/cache/{r["file"]} ({n} bytes)')
-        elif r.get('file') and not os.path.exists(
-                os.path.join(CACHE, r['file'])):
-            die([f'site/cache/{r["file"]} does not exist; download it or '
-                 f'omit "file"'])
         write_records(recs)
         write_index(recs)
         print(f'Added "{r["title"]}"; wrote site/index.html '
               f'({len(recs)} papers)')
+    elif args and args[0] == '--fetch' and len(args) in (2, 3):
+        r = find_record(records, args[1])
+        if has_pdf(r):
+            die([f'"{r["title"]}" already has its PDF, {r["file"]}'])
+        url, info = fetch_pdf(r, args[2] if len(args) == 3 else None)
+        if not url:
+            print(f'No PDF found for "{r["title"]}". Tried:',
+                  file=sys.stderr)
+            for m in info:
+                print(f'  {m}', file=sys.stderr)
+            sys.exit(1)
+        write_records(records)
+        write_index(records)
+        print(f'Attached site/cache/{r["file"]} ({info} bytes) from {url}')
+    elif args == ['--fetch-wanted']:
+        w = wanted(records)
+        found = 0
+        for r in w:
+            url, info = fetch_pdf(r)
+            if url:
+                found += 1
+                print(f'found      {r["title"]}\n           {url}')
+            else:
+                print(f'not found  {r["title"]}')
+        write_records(records)
+        write_index(records)
+        print(f'Found {found} of {len(w)} wanted PDFs', file=sys.stderr)
     else:
         print('usage: ./generate.py [--check | --format | --missing | '
-              '--add JSON [--download URL] | --attach KEY PATH | '
+              '--add JSON [--download URL] | --fetch KEY [URL] | '
+              '--fetch-wanted | --attach KEY PATH | '
               '--give-up KEY [REASON]]\n'
               'See the comment at the top of generate.py.',
               file=sys.stderr)

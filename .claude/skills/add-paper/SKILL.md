@@ -32,10 +32,13 @@ reminder of the overdue ones on every commit, and `./generate.py
 "have it" with `--attach`, or is retired with `--give-up`; an
 unavailable one can still be attached later if a copy turns up.
 
-**Quick mode.** If the user says "quick", "no PDF", "later" or the like,
-do steps 1 to 3 but do not try to download anything or ask for the
-PDF: add the record without `file` (it becomes wanted) and say that it
-will be listed as wanted.
+**Always get the PDF if you can.** `./generate.py --add` looks for it
+itself, and you look further if it fails (step 4).
+
+**Quick mode.** If the user says "quick", "later" or the like, do steps
+1 to 3 and run `./generate.py --add` as usual, so that the PDF is still
+downloaded if it can be found automatically; but if it cannot, do not
+search further or ask the user: say that its PDF is wanted.
 
 ## 1. Find the paper
 
@@ -91,23 +94,39 @@ to add a missing PDF or venue) instead of adding a new one.
 ## 4. Add it, downloading the PDF
 
 ```
-./generate.py --add '<record as JSON>' --download '<PDF URL>'
+./generate.py --add '<record as JSON>' [--download '<PDF URL>']
 ```
 
 Quote the JSON for the shell; if the title contains a single quote,
-write the JSON to a file and pass `"$(cat FILE)"`.
+write the JSON to a file and pass `"$(cat FILE)"`. Leave `file` out
+unless you want a particular name; the script names it by the
+convention.
 
-The script refuses the download unless the response is a PDF. Publisher
-sites (ACM, IEEE, Elsevier) often refuse scripted downloads or return a
-login page. Then:
+Pass `--download` if you know where the PDF is (for an arXiv paper,
+`https://arxiv.org/pdf/ID`; for a PDF link the user gave, that link).
+With or without it, the script looks for the PDF: the URL you gave, the
+arXiv copy, the open-access copies that OpenAlex and Semantic Scholar
+know of, and `externalUrl`. It takes the first that is a PDF and whose
+first pages contain the title, and says where it came from. If none
+works, it adds the record anyway, with `"pdf": "wanted"`, and lists
+what it tried and why each failed.
 
-1. Look for an open copy of the same paper: arXiv, the authors' home
-   pages, the venue's open-access proceedings, DBLP's "electronic
-   edition" links. Use it for `--download` but keep the DOI as
-   `externalUrl`.
-2. If there is none, add the record without `file` and without
-   `--download` (it is then `"pdf": "wanted"`), and ask the user for
-   the PDF (step 5).
+Publisher sites (ACM, IEEE, Elsevier) usually refuse scripts. Do not
+try to get around that (no browser User-Agents, no cookies); look for
+an open copy instead. If the record came out wanted, and the user did
+not ask for quick mode:
+
+1. Look for an open copy yourself: search the web for the title plus
+   "pdf"; try the authors' home pages, the venue's open-access
+   proceedings, DBLP's "electronic edition" links, institutional
+   repositories (HAL, DSpace, arXiv). Try each likely link with
+   `./generate.py --fetch '<exact title>' '<URL>'`, which checks it as
+   above and attaches it.
+2. If the script says a PDF does not contain the title, it may be a
+   scan with no text layer. Download it to a temporary directory,
+   look at it (`pdfinfo`, `pdftoppm -l 1 -png`, then view the image),
+   and if it is the right paper, `./generate.py --attach` it.
+3. If you still have nothing, ask the user for the PDF (step 5).
 
 Never add a `file` whose PDF is not in `site/cache/`.
 
@@ -181,8 +200,9 @@ first, marking the overdue ones; and any records whose `file` is not in
 `site/cache/` (restore those from another sandbox or download them
 again). Unavailable PDFs are not listed; the user has given up on them.
 
-For each wanted paper, oldest first, first try again to download it as
-in step 4 (look for an open copy), using `./generate.py --attach` on the
-file you downloaded to a temporary directory. Ask the user only for
-those you still cannot get, as in step 5, a batch of at most ten at a
-time; for each, they may reply with the file, "later" or "give up".
+First run `./generate.py --fetch-wanted`, which tries the automatic
+search on every wanted PDF and attaches those it finds. Then, for each
+paper still wanted, oldest first, look further as in step 4. Ask the
+user only for those you still cannot get, as in step 5, a batch of at
+most ten at a time; for each, they may reply with the file, "later" or
+"give up".

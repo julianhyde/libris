@@ -50,8 +50,10 @@ a URL or DOI, for example:
 /add-paper https://arxiv.org/abs/2203.16684
 ```
 
-The skill works out the title, authors, year and venue, downloads the
-PDF to `site/cache/`, adds the record to `generate.py`, regenerates
+The skill works out the title, authors, year and venue, finds and
+downloads the PDF to `site/cache/` (trying arXiv and the open-access
+copies that OpenAlex and Semantic Scholar know of, and checking that the
+PDF contains the paper's title), adds the record to `generate.py`, regenerates
 `site/index.html`, and runs `./generate.py --check`. Review the diff
 and commit it.
 
@@ -61,16 +63,16 @@ you to download it in your browser and copy it to `/tmp` on marmite
 "done". It checks that the file is the right paper and attaches it with
 `./generate.py --attach`.
 
-To add a paper fast and find the PDF later, say so: `/add-paper <url>
-quick`. The record gets `"pdf": "wanted"`.
+To add a paper fast, say so: `/add-paper <url> quick`. The PDF is
+still downloaded if it can be found automatically; if not, the record
+gets `"pdf": "wanted"`, without further searching or questions.
 
 To do it by hand:
 
 ```
 ./generate.py --add '{"year": 2022, "authors": ["Budiu", "McSherry"],
-  "title": "...", "file": "2022-vldb-budiu-dbsp.pdf",
-  "externalUrl": "https://arxiv.org/abs/2203.16684", "journal": "VLDB"}' \
-  --download https://arxiv.org/pdf/2203.16684
+  "title": "...", "externalUrl": "https://arxiv.org/abs/2203.16684",
+  "journal": "VLDB"}'
 ```
 
 See the comment at the top of `generate.py` for the fields and the
@@ -86,6 +88,8 @@ to be found) or `unavailable` (given up, with a `pdfNote` saying why).
   on every commit.
 * `./generate.py --missing` lists the wanted PDFs, oldest first, with
   their age; `/add-paper missing` works through them.
+* `./generate.py --fetch KEY [URL]` looks for a wanted PDF again, and
+  `./generate.py --fetch-wanted` does so for all of them.
 * `./generate.py --attach KEY PATH` attaches a PDF and clears the
   status; `./generate.py --give-up KEY REASON` marks it unavailable.
 
