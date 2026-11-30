@@ -1946,6 +1946,15 @@ records = [
         "added": "2018-03-01"
     },
     {
+        "id": "bellomarini2018vadalog",
+        "year": 2018,
+        "authors": ["Bellomarini", "Sallinger", "Gottlob"],
+        "title": "The Vadalog System: Datalog-based Reasoning for Knowledge Graphs",
+        "externalUrl": "https://doi.org/10.14778/3213880.3213888",
+        "journal": "VLDB",
+        "added": "2026-11-30"
+    },
+    {
         "id": "herbst2018sequences",
         "year": 2018,
         "authors": ["Herbst"],
