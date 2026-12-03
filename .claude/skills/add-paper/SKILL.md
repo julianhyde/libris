@@ -27,14 +27,16 @@ last word (step 3a). Once published, an id does not change.
 
 ## The PDF lifecycle
 
-A record with no `pdf` status has its PDF, `site/cache/<id>.pdf`.
-Otherwise its `pdf` status says why not:
+A record with no `file` field has its PDF, `site/cache/<id>.pdf`.
+Otherwise its `file` field says what the file is, or why we do not
+have it:
 
 | State | Record | How it gets there |
 | --- | --- | --- |
-| have it | no `pdf` field | `--add` when the PDF is found, `--fetch`, or `--attach` |
-| wanted | `"pdf": "wanted"` | `--add` when the PDF is not found |
-| unavailable | `"pdf": "unavailable"`, `"pdfNote": "why"` | `--give-up KEY REASON` |
+| have it | no `file` field | `--add` when the PDF is found, `--fetch`, or `--attach` |
+| have it, not a PDF | `"file": "html"` (the extension) | by hand; rare |
+| wanted | `"file": "wanted"` | `--add` when the PDF is not found |
+| unavailable | `"file": "unavailable"`, `"fileNote": "why"` | `--give-up KEY REASON` |
 
 `./generate.py --check`, which the pre-commit hook runs, says how
 many PDFs are missing, and `./generate.py --missing` lists them. There
@@ -122,7 +124,7 @@ to add a missing PDF or venue) instead of adding a new one.
 - `externalUrl`: the stable link from step 1: the DOI of the
   published version if there is one, not the preprint.
 - `presentationUrl`: only if the user gave slides.
-- `added` and `pdf` are filled in by the script; don't set them.
+- `added` and `file` are filled in by the script; don't set them.
 - `id`: see step 3a.
 
 ## 3a. Choose the id
@@ -167,7 +169,7 @@ With or without it, the script looks for the PDF: the URL you gave, the
 arXiv copy, the open-access copies that OpenAlex and Semantic Scholar
 know of, and `externalUrl`. It takes the first that is a PDF and whose
 first pages contain the title, and says where it came from. If none
-works, it adds the record anyway, with `"pdf": "wanted"`, and lists
+works, it adds the record anyway, with `"file": "wanted"`, and lists
 what it tried and why each failed.
 
 Publisher sites (ACM, IEEE, Elsevier) usually refuse scripts. Do not
@@ -230,7 +232,7 @@ Then:
 ./generate.py --attach <id> PATH
 ```
 
-This copies the PDF to `site/cache/<id>.pdf`, clears the record's `pdf`
+This copies the PDF to `site/cache/<id>.pdf`, clears the record's `file`
 status, and regenerates `site/index.html`. Do not delete the user's
 copy.
 
