@@ -91,7 +91,7 @@ reply "later" to keep the PDF wanted, or "give up".
 
 To add a paper fast, say so: `/add-paper <url> quick`. The PDF is
 still downloaded if it can be found automatically; if not, the record
-gets `"pdf": "wanted"`, without further searching or questions. The
+gets `"file": "wanted"`, without further searching or questions. The
 skill uses its proposed id without asking, and tells you what it is.
 
 ## Adding a paper by hand
@@ -108,9 +108,14 @@ or not it finds one.
 
 ## The PDF lifecycle
 
-A record either has its PDF (`site/cache/<id>.pdf`), or a `pdf` status
-of `wanted` (still to be found) or `unavailable` (given up, with a
-`pdfNote` saying why).
+A record's `file` field says whether we have its file:
+
+| `file` | Meaning |
+| --- | --- |
+| absent | We have the PDF, `site/cache/<id>.pdf` |
+| an extension, e.g. `"html"`, `"ps.gz"` | We have the file, `site/cache/<id>.<extension>`, which is not a PDF |
+| `"wanted"` | Still to be found |
+| `"unavailable"` | Given up, with a `fileNote` saying why |
 
 * `./generate.py --check`, and so the pre-commit hook, says how many
   papers there are and how many PDFs are wanted and unavailable, all

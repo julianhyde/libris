@@ -34,12 +34,12 @@
 #                              Add a record (a JSON object), giving it
 #                              an id unless it has one, rewrite this
 #                              file and regenerate site/index.html.
-#                              Unless the record says "pdf":
+#                              Unless the record says "file":
 #                              "unavailable", first look for its PDF
 #                              (see "Finding PDFs" below), trying URL
 #                              first if given. If one is found, it goes
 #                              in site/cache/<id>.pdf; if not, the
-#                              record gets "pdf": "wanted". A failed
+#                              record gets "file": "wanted". A failed
 #                              download never stops the paper being
 #                              added.
 #   ./generate.py --fetch KEY [URL]
@@ -50,8 +50,8 @@
 #                              --fetch every wanted PDF.
 #   ./generate.py --attach KEY PATH
 #                              Copy the PDF at PATH to
-#                              site/cache/<id>.pdf, clear the record's
-#                              "pdf" status, and regenerate
+#                              site/cache/<id>.pdf, set the record's
+#                              "file" to having it, and regenerate
 #                              site/index.html. Fails unless PATH is a
 #                              PDF.
 #   ./generate.py --give-up KEY [REASON]
@@ -78,19 +78,20 @@
 #   title            str, required.
 #                    (No string may have leading, trailing or doubled
 #                    spaces; --add tidies them.)
-#   format           str, optional. Extension of the file in
-#                    site/cache/ if it is not "pdf", e.g. "ps.gz".
 #   externalUrl      str, optional. Where the paper came from: a DOI
 #                    link, arXiv, or the publisher's or author's page.
 #   presentationUrl  str, optional. Slides.
 #   journal          str, optional. Venue, e.g. "SIGMOD", "VLDB".
 #   added            str, required. Date added, YYYY-MM-DD.
-#   pdf              str, optional: "wanted" (the PDF is still to be
-#                    found) or "unavailable" (we have given up). Absent
-#                    means that we have the file, site/cache/<id>.pdf
-#                    (or <id>.<format>).
-#   pdfNote          str, optional, only with "pdf". Why the PDF is
-#                    missing, e.g. "ACM only; no open copy".
+#   file             str, optional. The paper's file in site/cache/.
+#                    Absent: we have it, site/cache/<id>.pdf. An
+#                    extension other than "pdf", such as "html" or
+#                    "ps.gz": we have it, site/cache/<id>.<extension>.
+#                    "wanted": we do not have it yet. "unavailable":
+#                    we have given up on it.
+#   fileNote         str, optional, only if "file" is "wanted" or
+#                    "unavailable". Why we do not have the file, e.g.
+#                    "ACM only; no open copy".
 #
 # Ids are in the style of BibTeX keys from Google Scholar: the first
 # author's surname, the year, and the first significant word of the
@@ -115,7 +116,7 @@
 # honestly and makes no attempt to get around such blocks.
 #
 # The PDF lifecycle: a paper is added with its PDF, or, if the PDF
-# cannot be got at once, with "pdf": "wanted". --check, and so the
+# cannot be got at once, with "file": "wanted". --check, and so the
 # pre-commit hook, counts them, and --missing lists them.
 # --attach or --fetch resolves one; --give-up retires it as
 # "unavailable".
@@ -297,8 +298,8 @@ records = [
         "externalUrl": "https://doi.org/10.1007/978-1-4612-4980-1_17",
         "journal": "On Knowledge Base Management Systems",
         "added": "2021-08-07",
-        "pdf": "unavailable",
-        "pdfNote": "Springer chapter only; MCC report DB-004-85 not online"
+        "file": "unavailable",
+        "fileNote": "Springer chapter only; MCC report DB-004-85 not online"
     },
     {
         "id": "blakeley1986efficiently",
@@ -1947,10 +1948,10 @@ records = [
         "year": 2018,
         "authors": ["Parreaux"],
         "title": "Comprehending Monoids with Class",
-        "format": "html",
         "externalUrl": "https://lptk.github.io/programming/2018/10/04/comprehending-monoids-with-class.html",
         "journal": "ICFP",
-        "added": "2021-09-16"
+        "added": "2021-09-16",
+        "file": "html"
     },
     {
         "id": "sakanashi2018transformation",
@@ -2063,8 +2064,8 @@ records = [
         "year": 2020,
         "authors": ["Rowling"],
         "title": "The Ickabog",
-        "format": "html",
-        "added": "2020-08-03"
+        "added": "2020-08-03",
+        "file": "html"
     },
     {
         "id": "valdron2020constraint",
@@ -2489,12 +2490,14 @@ SITE_ENTRIES = {'index.html', 'cache'}
 SELF = os.path.abspath(__file__)
 REPO_URL = 'https://github.com/julianhyde/libris'
 
-FIELDS = ['id', 'year', 'authors', 'title', 'format', 'externalUrl',
-          'presentationUrl', 'journal', 'added', 'pdf', 'pdfNote']
+FIELDS = ['id', 'year', 'authors', 'title', 'externalUrl',
+          'presentationUrl', 'journal', 'added', 'file', 'fileNote']
 REQUIRED = ['id', 'year', 'authors', 'title', 'added']
-STRING_FIELDS = ['id', 'title', 'format', 'externalUrl', 'presentationUrl',
-                 'journal', 'added', 'pdf', 'pdfNote']
-PDF_STATES = ['wanted', 'unavailable']
+STRING_FIELDS = ['id', 'title', 'externalUrl', 'presentationUrl',
+                 'journal', 'added', 'file', 'fileNote']
+# Values of "file" that say we do not have the file.
+FILE_STATES = ['wanted', 'unavailable']
+FILE_STATES_TEXT = ' or '.join(f'"{x}"' for x in FILE_STATES)
 # Largest file that will be downloaded.
 MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024
 
@@ -2542,12 +2545,17 @@ def make_id(r, taken):
 
 def file_name(r):
     """The name of r's file in site/cache/."""
-    return f'{r["id"]}.{r.get("format", "pdf")}'
+    return f'{r["id"]}.{file_extension(r)}'
+
+
+def file_extension(r):
+    """The extension of r's file in site/cache/, if we have it."""
+    return r.get('file', 'pdf')
 
 
 def file_expected(r):
-    """Whether r says that we have its file (it has no "pdf" status)."""
-    return 'pdf' not in r
+    """Whether r says that we have its file ("file" is not a state)."""
+    return r.get('file') not in FILE_STATES
 
 
 def file_present(r):
@@ -2558,7 +2566,7 @@ def file_present(r):
 
 def wanted(recs):
     """Returns the records whose PDF is wanted."""
-    return [r for r in recs if r.get('pdf') == 'wanted']
+    return [r for r in recs if r.get('file') == 'wanted']
 
 
 def recent(recs):
@@ -2576,8 +2584,8 @@ def recent(recs):
 def stats(recs):
     """Counts of papers, wanted PDFs and unavailable PDFs, as text."""
     n = len(recs)
-    wanted_ = sum(r.get('pdf') == 'wanted' for r in recs)
-    unavailable = sum(r.get('pdf') == 'unavailable' for r in recs)
+    wanted_ = sum(r.get('file') == 'wanted' for r in recs)
+    unavailable = sum(r.get('file') == 'unavailable' for r in recs)
     return (f'{n} paper{"" if n == 1 else "s"}, '
             f'{wanted_} wanted, {unavailable} unavailable PDFs')
 
@@ -2656,19 +2664,15 @@ def validate(recs):
             ids[i] = r.get('title')
         if not is_date(r.get('added')):
             errors.append(f'{name}: added must be a date, YYYY-MM-DD')
-        if 'pdf' in r and r['pdf'] not in PDF_STATES:
-            errors.append(f'{name}: pdf must be one of '
-                          f'{", ".join(PDF_STATES)}')
-        if 'pdfNote' in r and 'pdf' not in r:
-            errors.append(f'{name}: pdfNote is only allowed with "pdf"')
-        if 'format' in r:
-            if 'pdf' in r:
-                errors.append(f'{name}: format is only allowed if we have '
-                              f'the file (no "pdf")')
-            if not re.fullmatch(r'[a-z0-9]+(\.[a-z0-9]+)?',
-                                str(r['format'])) or r['format'] == 'pdf':
-                errors.append(f'{name}: format must be an extension other '
-                              f'than "pdf", e.g. "ps.gz"')
+        if 'file' in r and r['file'] not in FILE_STATES and (
+                not re.fullmatch(r'[a-z0-9]+(\.[a-z0-9]+)?', str(r['file']))
+                or r['file'] == 'pdf'):
+            errors.append(f'{name}: file must be '
+                          f'{FILE_STATES_TEXT}, '
+                          f'or an extension other than "pdf", e.g. "ps.gz"')
+        if 'fileNote' in r and file_expected(r):
+            errors.append(f'{name}: fileNote is only allowed if file is '
+                          f'{FILE_STATES_TEXT}')
         t = normalize_title(r.get('title', ''))
         if t in titles:
             errors.append(f'{name}: duplicate title (see {titles[t]})')
@@ -2746,7 +2750,7 @@ def render(recs):
             w(f'<h2 id="y{year}">{year}</h2>\n<ul>\n')
         links = []
         if file_expected(r):
-            label = r.get('format', 'pdf')
+            label = file_extension(r)
             links.append(f'<a href="cache/{e(file_name(r))}">{e(label)}</a>')
         if r.get('externalUrl'):
             links.append(f'<a href="{e(r["externalUrl"])}">ext</a>')
@@ -2920,13 +2924,13 @@ def pdf_has_title(path, title):
 
 
 def mark_have_pdf(r):
-    for k in ['pdf', 'pdfNote', 'format']:
+    for k in ['file', 'fileNote']:
         r.pop(k, None)
 
 
 def fetch_pdf(r, given=None):
     """Looks for r's PDF; if found, puts it in site/cache/<id>.pdf and
-    clears r's "pdf" status. Returns (url, size) or (None, reasons)."""
+    clears r's "file" status. Returns (url, size) or (None, reasons)."""
     reasons = []
     os.makedirs(CACHE, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -3013,13 +3017,13 @@ def main(args):
     elif args == ['--missing']:
         w = wanted(records)
         for r in w:
-            note = f'  ({r["pdfNote"]})' if r.get('pdfNote') else ''
+            note = f'  ({r["fileNote"]})' if r.get('fileNote') else ''
             print(f'{r["id"]}  {r["title"]} ({r["year"]}){note}')
             print(f'      {r.get("externalUrl", "(no externalUrl)")}')
         lost = [r for r in records if file_expected(r) and not file_present(r)]
         for r in lost:
             print(f'not in cache: site/cache/{file_name(r)}  {r["title"]}')
-        given_up = sum(r.get('pdf') == 'unavailable' for r in records)
+        given_up = sum(r.get('file') == 'unavailable' for r in records)
         print(f'{len(w)} wanted, {len(lost)} not in '
               f'cache, {given_up} unavailable, of {len(records)} papers',
               file=sys.stderr)
@@ -3046,9 +3050,9 @@ def main(args):
         r = find_record(records, args[1])
         if file_expected(r):
             die([f'{r["id"]} already has its file, {file_name(r)}'])
-        r['pdf'] = 'unavailable'
+        r['file'] = 'unavailable'
         if len(args) == 3:
-            r['pdfNote'] = args[2]
+            r['fileNote'] = args[2]
         save(records)
         print(f'Gave up on the PDF of {r["id"]}, "{r["title"]}"')
     elif args and args[0] == '--attach' and len(args) == 3:
@@ -3078,12 +3082,12 @@ def main(args):
         r.setdefault('added', datetime.date.today().isoformat())
         if 'authors' in r and 'title' in r and 'year' in r:
             r.setdefault('id', make_id(r, {x['id'] for x in records}))
-        if r.get('pdf') != 'unavailable':
-            r['pdf'] = 'wanted'
+        if r.get('file') != 'unavailable':
+            r['file'] = 'wanted'
         errors = validate(records + [r])
         if errors:
             die(errors)
-        if r['pdf'] == 'wanted':
+        if r['file'] == 'wanted':
             url, info = fetch_pdf(r, args[3] if len(args) == 4 else None)
             if url:
                 print(f'Downloaded site/cache/{file_name(r)} ({info} bytes) '
