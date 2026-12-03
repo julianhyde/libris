@@ -147,8 +147,7 @@ records = [
         "title": "LISP: A Programming System for Symbolic Manipulations",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/612201.612243",
         "journal": "ACM",
-        "added": "2025-07-30",
-        "pdf": "wanted"
+        "added": "2025-07-30"
     },
     {
         "id": "mccarthy1960recursive",
@@ -157,8 +156,7 @@ records = [
         "title": "Recursive Functions of Symbolic Expressions and Their Computation by Machine, Part I",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/367177.367199",
         "journal": "ACM",
-        "added": "2025-07-30",
-        "pdf": "wanted"
+        "added": "2025-07-30"
     },
     {
         "id": "butz1970hilbert",
@@ -182,8 +180,7 @@ records = [
         "title": "The String-to-String Correction Problem",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/321796.321811",
         "journal": "ACM",
-        "added": "2024-12-21",
-        "pdf": "wanted"
+        "added": "2024-12-21"
     },
     {
         "id": "gordon1978metalanguage",
@@ -192,8 +189,7 @@ records = [
         "title": "A Metalanguage for Interactive Proof in LCF",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/512760.512773",
         "journal": "POPL",
-        "added": "2025-10-27",
-        "pdf": "wanted"
+        "added": "2025-10-27"
     },
     {
         "id": "milner1978polymorphism",
@@ -216,8 +212,7 @@ records = [
         "title": "Testing implications of data dependencies",
         "externalUrl": "https://dl.acm.org/doi/10.1145/320107.320115",
         "journal": "TODS",
-        "added": "2025-11-27",
-        "pdf": "wanted"
+        "added": "2025-11-27"
     },
     {
         "id": "selinger1979access",
@@ -235,8 +230,7 @@ records = [
         "title": "Incorporating computed relations in relational databases",
         "externalUrl": "https://dl.acm.org/doi/10.1145/582318.582345",
         "journal": "SIGMOD",
-        "added": "2025-11-27",
-        "pdf": "wanted"
+        "added": "2025-11-27"
     },
     {
         "id": "damas1982principal",
@@ -293,8 +287,7 @@ records = [
         "title": "Magic sets and other strange ways to implement logic programs",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/6012.15399",
         "journal": "PODS",
-        "added": "2025-12-21",
-        "pdf": "wanted"
+        "added": "2025-12-21"
     },
     {
         "id": "bancilhon1986naive",
@@ -302,9 +295,10 @@ records = [
         "authors": ["Bancilhon"],
         "title": "Naive Evaluation of Recursively Defined Relations",
         "externalUrl": "https://doi.org/10.1007/978-1-4612-4980-1_17",
-        "journal": "On Knowledge Base Systems",
+        "journal": "On Knowledge Base Management Systems",
         "added": "2021-08-07",
-        "pdf": "wanted"
+        "pdf": "unavailable",
+        "pdfNote": "Springer chapter only; MCC report DB-004-85 not online"
     },
     {
         "id": "blakeley1986efficiently",
@@ -458,8 +452,7 @@ records = [
         "title": "Type Inference in the Presence of Overloading, Subtyping and Recursive Types",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/141471.141540",
         "journal": "LISP/FP",
-        "added": "2025-03-19",
-        "pdf": "wanted"
+        "added": "2025-03-19"
     },
     {
         "id": "pettersson1992patternmatch",
@@ -529,7 +522,7 @@ records = [
         "year": 1993,
         "authors": ["Wright"],
         "title": "Polymorphism for Imperative Languages without Imperative Types",
-        "format": "ps.gz",
+        "externalUrl": "https://hdl.handle.net/1911/96432",
         "added": "2019-06-25"
     },
     {
@@ -595,8 +588,7 @@ records = [
         "title": "A Second Look at Overloading",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/224164.224195",
         "journal": "FPCA",
-        "added": "2025-02-02",
-        "pdf": "wanted"
+        "added": "2025-02-02"
     },
     {
         "id": "sheard1995type",
@@ -604,8 +596,7 @@ records = [
         "authors": ["Sheard", "Nelson"],
         "title": "Type Safe Abstractions Using Program Generators",
         "externalUrl": "https://citeseerx.ist.psu.edu/document?repid=rep1&type=pdf&doi=8bf5b2a878b5c7251d08f538cd40595c812a947c",
-        "added": "2024-12-07",
-        "pdf": "wanted"
+        "added": "2024-12-07"
     },
     {
         "id": "turner1995elementary",
@@ -741,8 +732,7 @@ records = [
         "title": "A Unified Computation Model for Functional and Logic Programming",
         "externalUrl": "https://doi.org/10.1145/263699.263710",
         "journal": "POPL",
-        "added": "2025-12-23",
-        "pdf": "wanted"
+        "added": "2025-12-23"
     },
     {
         "id": "milner1997definition",
@@ -859,8 +849,7 @@ records = [
         "title": "Eddies: Continuously Adaptive Query Processing",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/342009.335420",
         "journal": "SIGMOD",
-        "added": "2024-05-29",
-        "pdf": "wanted"
+        "added": "2024-05-29"
     },
     {
         "id": "bellamkonda2000analytic",
@@ -877,8 +866,7 @@ records = [
         "title": "Optimizing Object Queries Using an Effective Calculus",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/377674.377676",
         "journal": "TODS",
-        "added": "2025-06-22",
-        "pdf": "wanted"
+        "added": "2025-06-22"
     },
     {
         "id": "lewis2000implicit",
@@ -887,8 +875,7 @@ records = [
         "title": "Implicit Parameters: Dynamic Scoping with Static Types",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/325694.325708",
         "journal": "POPL",
-        "added": "2026-06-22",
-        "pdf": "wanted"
+        "added": "2026-06-22"
     },
     {
         "id": "roy2000multiquery",
@@ -937,8 +924,7 @@ records = [
         "authors": ["Abramov", "Glück"],
         "title": "The universal resolving algorithm and its correctness: inverse computation in a functional language",
         "externalUrl": "https://doi.org/10.1016/S0167-6423(02)00023-0",
-        "added": "2025-12-11",
-        "pdf": "wanted"
+        "added": "2025-12-11"
     },
     {
         "id": "cadoli2002combining",
@@ -1027,8 +1013,7 @@ records = [
         "title": "A new one-pass transformation into monadic normal form",
         "externalUrl": "https://dl.acm.org/doi/10.5555/1765931.1765939",
         "journal": "CC",
-        "added": "2025-06-22",
-        "pdf": "wanted"
+        "added": "2025-06-22"
     },
     {
         "id": "fagin2003optimal",
@@ -1434,8 +1419,7 @@ records = [
         "title": "A co-Relational Model of Data for Large Shared Data Banks",
         "externalUrl": "https://dl.acm.org/doi/10.1145/1952746.1961297",
         "journal": "Queue",
-        "added": "2024-05-10",
-        "pdf": "wanted"
+        "added": "2024-05-10"
     },
     {
         "id": "odersky2011scala",
@@ -1525,8 +1509,7 @@ records = [
         "title": "Dynamic Workload Driven Data Integration in Tableau",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/2213836.2213961",
         "journal": "SIGMOD",
-        "added": "2024-04-01",
-        "pdf": "wanted"
+        "added": "2024-04-01"
     },
     {
         "id": "ngo2012worstcase",
@@ -1762,8 +1745,7 @@ records = [
         "title": "Expressive Query Construction through Direct Manipulation of Nested Relational Results",
         "externalUrl": "https://dl.acm.org/doi/10.1145/2882903.2915210",
         "journal": "SIGMOD",
-        "added": "2024-06-26",
-        "pdf": "wanted"
+        "added": "2024-06-26"
     },
     {
         "id": "camacho2016pigreuse",
@@ -1828,8 +1810,7 @@ records = [
         "title": "Towards A General-Purpose Query Language for Visualization Recommendation",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/2939502.2939506",
         "journal": "HILDA",
-        "added": "2024-04-01",
-        "pdf": "wanted"
+        "added": "2024-04-01"
     },
     {
         "id": "akidau2017foundations",
@@ -1978,8 +1959,7 @@ records = [
         "title": "Transformation of Combinatorial Optimization Problems Written in Extended SQL into Constraint Problems",
         "externalUrl": "https://www.trs.css.i.nagoya-u.ac.jp/~sakai/papers/PPDP2018.pdf",
         "journal": "PPDP",
-        "added": "2025-12-14",
-        "pdf": "wanted"
+        "added": "2025-12-14"
     },
     {
         "id": "sax2018streams",
@@ -2049,8 +2029,7 @@ records = [
         "title": "Twizzler: a Data-Centric OS for Non-Volatile Memory",
         "externalUrl": "https://www.ssrc.ucsc.edu/media/pubs/290fdd42d433318fb376ae0381db4e7bc6ed1ae5.pdf",
         "journal": "USENIX ATC",
-        "added": "2023-06-22",
-        "pdf": "wanted"
+        "added": "2023-06-22"
     },
     {
         "id": "do2020sort",
@@ -2102,8 +2081,7 @@ records = [
         "authors": ["Voropai"],
         "title": "Hybrid Ontology-Oriented Programming for Semi-Structured Data Processing",
         "externalUrl": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3555711",
-        "added": "2025-12-23",
-        "pdf": "wanted"
+        "added": "2025-12-23"
     },
     {
         "id": "akidau2021watermarks",
@@ -2281,8 +2259,7 @@ records = [
         "title": "Fast and Efficient Boolean Unification for Hindley-Milner-Style Type and Effect Systems",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3622816",
         "journal": "OOPSLA2",
-        "added": "2025-03-23",
-        "pdf": "wanted"
+        "added": "2025-03-23"
     },
     {
         "id": "sanca2023analytical",
@@ -2361,8 +2338,7 @@ records = [
         "title": "A Framework For Inferring Properties of User-Defined Functions",
         "externalUrl": "https://dl.acm.org/doi/10.1145/3597503.3639147",
         "journal": "ICSE",
-        "added": "2024-06-28",
-        "pdf": "wanted"
+        "added": "2024-06-28"
     },
     {
         "id": "neumann2024critique",
@@ -2380,8 +2356,7 @@ records = [
         "title": "Mallet: SQL Dialect Translation with LLM Rule Generation",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3663742.3663973",
         "journal": "SIGMOD",
-        "added": "2024-06-17",
-        "pdf": "wanted"
+        "added": "2024-06-17"
     },
     {
         "id": "patel2024lotus",
@@ -2398,8 +2373,7 @@ records = [
         "title": "Wrapping Rings in Lattices: An Algebraic Symbiosis of Incremental View Maintenance and Eventual Consistency",
         "externalUrl": "https://dl.acm.org/doi/pdf/10.1145/3642976.3653031",
         "journal": "PaPoC",
-        "added": "2024-06-15",
-        "pdf": "wanted"
+        "added": "2024-06-15"
     },
     {
         "id": "rajan2024welding",
