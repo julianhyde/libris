@@ -113,8 +113,9 @@ of `wanted` (still to be found) or `unavailable` (given up, with a
 `pdfNote` saying why).
 
 * `./generate.py --check`, and so the pre-commit hook, says how many
-  papers there are and how many PDFs are missing, all time and among
-  the papers added in the last year. `./generate.py --missing` lists
+  papers there are and how many PDFs are wanted and unavailable, all
+  time and among the papers added in the 12 months up to the latest
+  addition; the page's footer shows the same counts. `./generate.py --missing` lists
   the missing PDFs; `/add-paper missing` works through them.
 * `./generate.py --fetch KEY [URL]` looks for a wanted PDF again, and
   `./generate.py --fetch-wanted` does so for all of them.
@@ -128,7 +129,7 @@ of `wanted` (still to be found) or `unavailable` (given up, with a
 | Command | What it does |
 | --- | --- |
 | `./generate.py` | Regenerate `site/index.html` |
-| `./generate.py --check` | Validate everything; count papers and missing PDFs, all time and last year |
+| `./generate.py --check` | Validate everything; count papers and wanted and unavailable PDFs, all time and last 12 months |
 | `./generate.py --add JSON [--download URL]` | Add a paper, downloading its PDF if it can |
 | `./generate.py --id JSON` | Show the id `--add` would suggest |
 | `./generate.py --rename OLD NEW` | Change an id (before it is published) |
