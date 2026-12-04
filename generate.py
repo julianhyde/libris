@@ -2488,6 +2488,15 @@ records = [
         "added": "2026-11-29"
     },
     {
+        "id": "lindner2026window",
+        "year": 2026,
+        "authors": ["Lindner", "Naumann", "Lerner"],
+        "title": "Window Function Optimization: Co-Evaluation and Other Techniques",
+        "externalUrl": "https://doi.org/10.14778/3836663.3836706",
+        "journal": "VLDB",
+        "added": "2026-12-04"
+    },
+    {
         "id": "shute2026semantic",
         "year": 2026,
         "authors": ["Shute", "Zheng", "Kudtarkar"],
