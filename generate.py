@@ -1310,6 +1310,15 @@ records = [
         "added": "2017-03-24"
     },
     {
+        "id": "perez2009sparql",
+        "year": 2009,
+        "authors": ["Pérez", "Arenas", "Gutierrez"],
+        "title": "Semantics and Complexity of SPARQL",
+        "externalUrl": "https://doi.org/10.1145/1567274.1567278",
+        "journal": "TODS",
+        "added": "2026-12-03"
+    },
+    {
         "id": "botan2010secret",
         "year": 2010,
         "authors": ["Botan", "Derakhshan", "Dindar", "Haas", "Miller", "Tatbul"],
