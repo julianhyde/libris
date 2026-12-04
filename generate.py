@@ -827,6 +827,15 @@ records = [
         "added": "2021-08-07"
     },
     {
+        "id": "peytonjones1999imprecise",
+        "year": 1999,
+        "authors": ["Peyton Jones", "Reid", "Henderson", "Hoare", "Marlow"],
+        "title": "A semantics for imprecise exceptions",
+        "externalUrl": "https://doi.org/10.1145/301618.301637",
+        "journal": "PLDI",
+        "added": "2026-12-03"
+    },
+    {
         "id": "sulzmann1999type",
         "year": 1999,
         "authors": ["Sulzmann", "Odersky", "Wehr"],
