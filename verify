@@ -1,0 +1,73 @@
+#!/bin/sh
+#
+# Copyright 2017-2026 Julian Hyde
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Verifies the project. CI runs this; run it yourself before pushing.
+# It needs no PDFs in site/cache/ and no network.
+#
+# 1. ./generate.py --check --repo: the records are valid and in
+#    canonical form; site/index.html is up to date and well-formed;
+#    site/ and what git tracks hold nothing they should not; committed
+#    files have license headers.
+# 2. pyflakes and pycodestyle on generate.py. Lines inside the records
+#    list may be long, because each holds a whole title; every other
+#    pycodestyle rule applies there too.
+#
+# The linters must be installed in CI (where $CI is set). Elsewhere, if
+# one is missing, it is skipped with a warning. To install them:
+#   pip install pyflakes pycodestyle
+# or, on Debian and Ubuntu:
+#   sudo apt install python3-pyflakes python3-pycodestyle
+set -e
+cd "$(dirname "$0")"
+
+python3 -I generate.py --check --repo
+
+status=0
+for m in pyflakes pycodestyle; do
+  if python3 -m $m --version >/dev/null 2>&1; then
+    :
+  elif [ -n "$CI" ]; then
+    echo "verify: $m is not installed" >&2
+    exit 1
+  else
+    echo "verify: warning: $m is not installed; skipping it" >&2
+    continue
+  fi
+  case $m in
+  pyflakes)
+    python3 -m pyflakes generate.py || status=1
+    ;;
+  pycodestyle)
+    begin=$(grep -n '^# BEGIN RECORDS$' generate.py | cut -d: -f1)
+    end=$(grep -n '^# END RECORDS$' generate.py | cut -d: -f1)
+    out=$(python3 -m pycodestyle generate.py \
+      | awk -F: -v b="$begin" -v e="$end" \
+          '!($2 > b && $2 < e && $4 ~ /^ E501 /)')
+    if [ -n "$out" ]; then
+      echo "$out"
+      status=1
+    fi
+    ;;
+  esac
+done
+
+if [ $status -ne 0 ]; then
+  echo "verify: FAILED" >&2
+  exit $status
+fi
+echo "verify: OK"
+
+# End verify

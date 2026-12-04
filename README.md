@@ -15,6 +15,8 @@ limitations under the License.
 -->
 # Libris
 
+[![verify](https://github.com/julianhyde/libris/actions/workflows/verify.yml/badge.svg)](https://github.com/julianhyde/libris/actions/workflows/verify.yml)
+
 Julian Hyde's personal library of papers: relational theory, query
 optimization, incremental and stream processing, and functional
 programming and type theory.
@@ -42,6 +44,9 @@ To add a paper, start Claude Code in the sandbox and run:
 
 It adds the paper, downloads its PDF if it can, regenerates the page
 and commits the change (but does not push).
+
+Before you push, run `./verify`. CI runs it on every push and pull
+request.
 
 See [HOWTO.md](HOWTO.md) for how it all works: ids, adding papers with
 Claude or by hand, the PDF lifecycle, the commands, and serving the site.

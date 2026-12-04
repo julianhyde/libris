@@ -1,0 +1,41 @@
+#
+# Copyright 2017-2026 Julian Hyde
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Runs ./verify on every push and pull request. The PDFs are not in git,
+# so it runs with an empty site/cache/; ./verify needs none of them.
+name: verify
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      # Enough history for ./verify's check of the last 10 commits.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 10
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      # Pinned, so that a new release of a linter cannot break the build
+      # on its own; upgrade them deliberately.
+      - run: pip install pyflakes==4.1.0 pycodestyle==2.15.0
+      - run: ./verify

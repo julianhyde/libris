@@ -28,6 +28,8 @@ the reference for the record fields and command-line options.
 | `generate.py` | The database (the `records` list) and the page generator | yes | no |
 | `.claude/skills/add-paper/` | Claude skill that adds a paper | yes | no |
 | `hooks/pre-commit` | Runs `./generate.py --check` | yes | no |
+| `verify` | Verifies the project; CI runs it | yes | no |
+| `.github/workflows/verify.yml` | The CI job that runs `./verify` | yes | no |
 | `README.md`, `HOWTO.md` | Documentation | yes | no |
 | `LICENSE`, `NOTICE` | Apache License 2.0 and the notice | yes | no |
 
@@ -120,8 +122,8 @@ A record's `file` field says whether we have its file:
 * `./generate.py --check`, and so the pre-commit hook, says how many
   papers there are and how many PDFs are wanted and unavailable, all
   time and among the papers added in the 12 months up to the latest
-  addition; the page's footer shows the same counts. `./generate.py --missing` lists
-  the missing PDFs; `/add-paper missing` works through them.
+  addition; the page's footer shows the same counts.
+  `./generate.py --missing` lists the missing PDFs; `/add-paper missing` works through them.
 * `./generate.py --fetch KEY [URL]` looks for a wanted PDF again, and
   `./generate.py --fetch-wanted` does so for all of them.
 * `./generate.py --attach KEY PATH` attaches a PDF and clears the
@@ -135,6 +137,8 @@ A record's `file` field says whether we have its file:
 | --- | --- |
 | `./generate.py` | Regenerate `site/index.html` |
 | `./generate.py --check` | Validate everything; count papers and wanted and unavailable PDFs, all time and last 12 months |
+| `./generate.py --check --repo` | As `--check`, and check what git tracks and the license headers |
+| `./verify` | `--check --repo`, then lint `generate.py`; what CI runs |
 | `./generate.py --add JSON [--download URL]` | Add a paper, downloading its PDF if it can |
 | `./generate.py --id JSON` | Show the id `--add` would suggest |
 | `./generate.py --rename OLD NEW` | Change an id (before it is published) |
@@ -148,10 +152,33 @@ A record's `file` field says whether we have its file:
 ## The commit hook
 
 The pre-commit hook (enable it as [README.md](README.md) says)
-refuses a commit if a record is invalid, the records are out of order,
-`site/index.html` is stale, or `site/` holds anything it should not.
-It checks the staged files, not the working tree, so what it passes is
-what is committed.
+refuses a commit if a record is invalid, the records are out of order
+or not in canonical form, `site/index.html` is stale or malformed, or
+`site/` holds anything it should not. It checks the staged files, not
+the working tree, so what it passes is what is committed.
+
+## Verifying, and CI
+
+`./verify` checks everything the hook does, and also:
+
+* what git tracks: nothing under `site/` but `site/index.html`, and no
+  debris (`__pycache__`, `*.pyc`, `*.part`, `*~`);
+* that every committed file has a license header, except `LICENSE`,
+  `NOTICE`, `.gitignore`, the generated page and the Claude skills;
+* that none of the last 10 commits has a `Co-Authored-By: Claude`
+  line;
+* `generate.py` with pyflakes and pycodestyle. Long lines are allowed
+  only inside the records list.
+
+It needs no PDFs and no network, so it runs the same in CI, where the
+cache is empty. The GitHub Actions workflow
+`.github/workflows/verify.yml` runs it on every push and pull request,
+on Python 3.14 with pinned versions of the linters.
+
+Locally, a linter that is not installed is skipped with a warning; in
+CI it is an error. To install them, run `pip install pyflakes
+pycodestyle`, or on Ubuntu `sudo apt install python3-pyflakes
+python3-pycodestyle`.
 
 ## Serving on marmite
 

@@ -23,13 +23,28 @@
 #
 # Usage (KEY is a record's id, exact title, or externalUrl):
 #   ./generate.py              Regenerate site/index.html.
-#   ./generate.py --check      Validate the records, check that
-#                              site/index.html is up to date and that
-#                              site/ holds nothing else, report files
-#                              missing from the cache, and count the
-#                              papers and the wanted and unavailable
-#                              PDFs, all time and among those added in
-#                              the 12 months up to the latest addition.
+#   ./generate.py --check      Validate the records, check that they
+#                              are in canonical form, that
+#                              site/index.html is up to date and
+#                              well-formed (its tags balance, its ids
+#                              are unique, and its links within the
+#                              page resolve) and that site/ holds
+#                              nothing else, report files missing from
+#                              the cache, and count the papers and the
+#                              wanted and unavailable PDFs, all time and
+#                              among those added in the 12 months up to
+#                              the latest addition. Needs no files in
+#                              the cache.
+#   ./generate.py --check --repo
+#                              As --check, and also check the git
+#                              checkout: nothing under site/ but
+#                              site/index.html is committed, no build
+#                              or download debris is, every
+#                              committed file that should have a
+#                              license header has one, and none of the
+#                              last 10 commits has a "Co-Authored-By:
+#                              Claude" line. ./verify, which CI runs,
+#                              runs this.
 #   ./generate.py --add JSON [--download URL]
 #                              Add a record (a JSON object), giving it
 #                              an id unless it has one, rewrite this
@@ -128,6 +143,7 @@
 #
 import datetime
 import html
+import html.parser
 import json
 import os
 import re
@@ -2515,6 +2531,21 @@ INDEX = os.path.join(SITE, 'index.html')
 # The only entries allowed in site/.
 SITE_ENTRIES = {'index.html', 'cache'}
 SELF = os.path.abspath(__file__)
+# The markers around the records list in this file.
+BEGIN_RECORDS = '# BEGIN RECORDS\n'
+END_RECORDS = '# END RECORDS\n'
+# Committed files that need no license header: legal texts, a file
+# with no comment syntax, a generated page, and Claude Code skills,
+# which must begin with their front matter.
+LICENSE_EXEMPT = ['LICENSE', 'NOTICE', '.gitignore', 'site/index.html']
+LICENSE_EXEMPT_DIRS = ['.claude/']
+LICENSE_TEXT = 'Licensed under the Apache License, Version 2.0'
+# Commits must not credit Claude as a co-author. --repo checks this
+# many of the most recent commits.
+CLAUDE_TRAILER = re.compile(r'^co-authored-by:\s*claude', re.I | re.M)
+RECENT_COMMITS = 10
+# Files that must never be committed: build and download debris.
+NEVER_COMMIT = [r'(^|/)__pycache__/', r'\.pyc$', r'\.part$', r'~$']
 REPO_URL = 'https://github.com/julianhyde/libris'
 
 FIELDS = ['id', 'year', 'authors', 'title', 'externalUrl',
@@ -2729,15 +2760,145 @@ def format_records(recs):
 
 
 def write_records(recs):
-    with open(SELF, encoding='utf-8') as f:
-        src = f.read()
-    begin = '# BEGIN RECORDS\n'
-    end = '# END RECORDS\n'
-    i = src.index(begin) + len(begin)
-    j = src.index(end)
+    src = read_self()
+    i = src.index(BEGIN_RECORDS) + len(BEGIN_RECORDS)
+    j = src.index(END_RECORDS)
     src = src[:i] + format_records(recs) + src[j:]
     with open(SELF, 'w', encoding='utf-8') as f:
         f.write(src)
+
+
+def read_self():
+    with open(SELF, encoding='utf-8') as f:
+        return f.read()
+
+
+def check_source(recs):
+    """Returns errors if the records list in this file is not exactly
+    what format_records would write: sorted, and in canonical form."""
+    if recs != sorted(recs, key=sort_key):
+        return ['records are not sorted; run ./generate.py --format']
+    src = read_self()
+    i = src.index(BEGIN_RECORDS) + len(BEGIN_RECORDS)
+    j = src.index(END_RECORDS)
+    if src[i:j] != format_records(recs):
+        return ['records are not in canonical form; run '
+                './generate.py --format']
+    return []
+
+
+class PageChecker(html.parser.HTMLParser):
+    """Checks that a page's tags balance, that its ids are unique, and
+    that its links within the page (href="#...") resolve."""
+    VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+            'link', 'meta', 'source', 'track', 'wbr'}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []
+        self.ids = set()
+        self.links = []
+        self.errors = []
+
+    def error_at(self, msg):
+        self.errors.append(f'site/index.html:{self.getpos()[0]}: {msg}')
+
+    def note(self, attrs):
+        a = dict(attrs)
+        i = a.get('id')
+        if i is not None:
+            if i in self.ids:
+                self.error_at(f'duplicate id "{i}"')
+            self.ids.add(i)
+        h = a.get('href')
+        if h and h.startswith('#'):
+            self.links.append((self.getpos()[0], h[1:]))
+
+    def handle_starttag(self, tag, attrs):
+        self.note(attrs)
+        if tag not in self.VOID:
+            self.stack.append(tag)
+
+    def handle_startendtag(self, tag, attrs):
+        self.note(attrs)
+
+    def handle_endtag(self, tag):
+        if tag in self.VOID:
+            self.error_at(f'end tag for void element <{tag}>')
+        elif self.stack and self.stack[-1] == tag:
+            self.stack.pop()
+        else:
+            top = f'<{self.stack[-1]}>' if self.stack else 'nothing'
+            self.error_at(f'</{tag}> closes {top}')
+            if tag in self.stack:
+                while self.stack.pop() != tag:
+                    pass
+
+    def check(self, text):
+        """Returns the errors in the page text."""
+        self.feed(text)
+        self.close()
+        if self.stack:
+            self.error_at(f'unclosed <{">, <".join(self.stack)}>')
+        for line, target in self.links:
+            if target not in self.ids:
+                self.errors.append(f'site/index.html:{line}: link to '
+                                   f'"#{target}", which is not on the page')
+        return self.errors
+
+
+def check_repo():
+    """Returns errors in what git tracks: files under site/ other than
+    index.html, debris, and files without a license header."""
+    try:
+        out = subprocess.run(['git', 'ls-files', '-z'], cwd=DIR,
+                             capture_output=True, text=True,
+                             check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as e:
+        return [f'--repo needs a git checkout: {e}']
+    errors = []
+    for f in sorted(x for x in out.split('\0') if x):
+        if f.startswith('site/') and f != 'site/index.html':
+            errors.append(f'{f}: only site/index.html may be committed '
+                          f'under site/')
+        elif any(re.search(p, f) for p in NEVER_COMMIT):
+            errors.append(f'{f}: must not be committed')
+        elif not (f in LICENSE_EXEMPT
+                  or f.startswith(tuple(LICENSE_EXEMPT_DIRS))
+                  or has_license_header(f)):
+            errors.append(f'{f}: no license header')
+    return errors
+
+
+def check_commits():
+    """Returns errors for recent commits that credit Claude as a
+    co-author."""
+    try:
+        out = subprocess.run(['git', 'log', f'-{RECENT_COMMITS}',
+                              '--format=%h %s%x00%B%x01'], cwd=DIR,
+                             capture_output=True, text=True,
+                             check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as e:
+        return [f'--repo needs a git checkout: {e}']
+    errors = []
+    for c in out.split('\x01'):
+        if '\x00' in c:
+            subject, body = c.strip('\n').split('\x00', 1)
+            if CLAUDE_TRAILER.search(body):
+                errors.append(f'commit {subject}: has a "Co-Authored-By: '
+                              f'Claude" line')
+    return errors
+
+
+def has_license_header(f):
+    """Whether the committed file f has a license header near its
+    start. A file deleted in the working tree passes; git reports it."""
+    try:
+        with open(os.path.join(DIR, f), encoding='utf-8',
+                  errors='replace') as fh:
+            return LICENSE_TEXT in fh.read(4000)
+    except OSError:
+        return True
 
 
 def render(recs):
@@ -2915,7 +3076,7 @@ def candidate_urls(r, given=None):
                          + urllib.parse.quote(r['title']))['results'][0]
         if similar_title(w.get('title') or '', r['title']):
             locs = [w.get('best_oa_location') or {}] + w.get('locations', [])
-            urls += [l['pdf_url'] for l in locs if l.get('pdf_url')]
+            urls += [loc['pdf_url'] for loc in locs if loc.get('pdf_url')]
     except Exception:
         pass
     try:
@@ -3005,11 +3166,10 @@ def main(args):
             die(errors)
         write_index(records)
         print(f'Wrote site/index.html ({len(records)} papers)')
-    elif args == ['--check']:
+    elif args in (['--check'], ['--check', '--repo']):
         errors = validate(records)
-        if not errors and records != sorted(records, key=sort_key):
-            errors.append('records are not sorted; run ./generate.py '
-                          '--format')
+        if not errors:
+            errors += check_source(records)
         try:
             with open(INDEX, encoding='utf-8') as f:
                 current = f.read()
@@ -3018,11 +3178,15 @@ def main(args):
         if not errors and current != render(records):
             errors.append('site/index.html is out of date; run '
                           './generate.py')
+        if not errors:
+            errors += PageChecker().check(current)
         extra = sorted(set(os.listdir(SITE)) - SITE_ENTRIES)
         if extra:
             errors.append(f'site/ is served, so it may hold only '
                           f'index.html and cache/; remove '
                           f'{", ".join(extra)}')
+        if '--repo' in args:
+            errors += check_repo() + check_commits()
         if errors:
             die(errors)
         if os.path.isdir(CACHE):
@@ -3152,8 +3316,8 @@ def main(args):
                 print(f'not found  {r["id"]}')
         print(f'Found {found} of {len(w)} wanted PDFs', file=sys.stderr)
     else:
-        print('usage: ./generate.py [--check | --format | --missing | '
-              '--id JSON | --rename OLD NEW | '
+        print('usage: ./generate.py [--check [--repo] | --format | '
+              '--missing | --id JSON | --rename OLD NEW | '
               '--add JSON [--download URL] | '
               '--fetch KEY [URL] | --fetch-wanted | --attach KEY PATH | '
               '--give-up KEY [REASON]]\n'
