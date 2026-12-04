@@ -19,7 +19,7 @@ Julian Hyde's personal library of papers: relational theory, query
 optimization, incremental and stream processing, and functional
 programming and type theory.
 
-Served at <http://www.hydromatic.net/libris/>.
+Served at <https://www.hydromatic.net/libris/>.
 
 The catalog lives in `generate.py`, which also generates the page,
 `site/index.html`. Each paper has a short id such as
