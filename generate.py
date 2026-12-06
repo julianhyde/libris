@@ -1574,6 +1574,15 @@ records = [
         "added": "2024-06-15"
     },
     {
+        "id": "szlichta2012order",
+        "year": 2012,
+        "authors": ["Szlichta", "Godfrey", "Gryz"],
+        "title": "Fundamentals of Order Dependencies",
+        "externalUrl": "https://doi.org/10.14778/2350229.2350241",
+        "journal": "VLDB",
+        "added": "2026-12-05"
+    },
+    {
         "id": "eriksen2013server",
         "year": 2013,
         "authors": ["Eriksen"],
