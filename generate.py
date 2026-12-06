@@ -608,6 +608,15 @@ records = [
         "added": "2025-02-02"
     },
     {
+        "id": "rajaraman1995templates",
+        "year": 1995,
+        "authors": ["Rajaraman", "Sagiv", "Ullman"],
+        "title": "Answering Queries Using Templates with Binding Patterns",
+        "externalUrl": "https://doi.org/10.1145/212433.220199",
+        "journal": "PODS",
+        "added": "2026-12-05"
+    },
+    {
         "id": "sheard1995type",
         "year": 1995,
         "authors": ["Sheard", "Nelson"],
@@ -813,6 +822,15 @@ records = [
         "externalUrl": "https://ir.cwi.nl/pub/11189",
         "journal": "VLDB",
         "added": "2021-06-22"
+    },
+    {
+        "id": "florescu1999limited",
+        "year": 1999,
+        "authors": ["Florescu", "Levy", "Manolescu", "Suciu"],
+        "title": "Query Optimization in the Presence of Limited Access Patterns",
+        "externalUrl": "https://doi.org/10.1145/304182.304210",
+        "journal": "SIGMOD",
+        "added": "2026-12-05"
     },
     {
         "id": "hanson1999scalable",
