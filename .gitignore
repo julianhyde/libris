@@ -1,5 +1,7 @@
 # The PDFs are kept out of git; see HOWTO.md.
 /site/cache/
+# So are texts kept as Markdown; see HOWTO.md.
+/text/
 *~
 *.part
 __pycache__/

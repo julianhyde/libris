@@ -102,6 +102,8 @@
 #                    Absent: we have it, site/cache/<id>.pdf. An
 #                    extension other than "pdf", such as "html" or
 #                    "ps.gz": we have it, site/cache/<id>.<extension>.
+#                    "html" with a text, text/<id>.md: we render the
+#                    text to site/cache/<id>.html.
 #                    "wanted": we do not have it yet. "unavailable":
 #                    we have given up on it.
 #   fileNote         str, optional, only if "file" is "wanted" or
@@ -135,6 +137,10 @@
 # pre-commit hook, counts them, and --missing lists them.
 # --attach or --fetch resolves one; --give-up retires it as
 # "unavailable".
+#
+# Texts: a work we keep as Markdown is text/<id>.md, which is not in
+# git and not served. Writing the page renders each text to
+# site/cache/<id>.html; see write_texts.
 #
 # Only site/ is served (on marmite, by Tomcat). It holds index.html,
 # which is in git, and cache/, the PDFs, which is not. Nothing else
@@ -1360,7 +1366,7 @@ records = [
         "externalUrl": "https://web.archive.org/web/2010/http://sqlblog.com/blogs/mosha/default.aspx",
         "journal": "Blog",
         "added": "2026-12-13",
-        "file": "md"
+        "file": "html"
     },
     {
         "id": "perez2009sparql",
@@ -2564,6 +2570,8 @@ records = [
 DIR = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(DIR, 'site')
 CACHE = os.path.join(SITE, 'cache')
+# Works kept as Markdown, rendered to site/cache/<id>.html.
+TEXT = os.path.join(DIR, 'text')
 INDEX = os.path.join(SITE, 'index.html')
 # The only entries allowed in site/.
 SITE_ENTRIES = {'index.html', 'cache'}
@@ -3031,6 +3039,294 @@ def describe(r):
 def write_index(recs):
     with open(INDEX, 'w', encoding='utf-8') as f:
         f.write(render(recs))
+    write_texts(recs)
+
+
+# Texts: a work we keep as Markdown, such as a blog, is text/<id>.md,
+# and is served as site/cache/<id>.html, which write_texts renders from
+# it. Like the PDFs, the texts are not in git. The renderer handles
+# the subset of Markdown that the texts use: ATX headings, paragraphs,
+# hard line breaks, fenced code, block quotes, lists, tables, rules,
+# links, autolinks, code spans, bold (**x**), italics (_x_) and
+# backslash escapes.
+# Headings get GitHub-style ids, so that "[x](#some-heading)" works.
+
+
+def text_ids():
+    """The ids of the texts in text/."""
+    if not os.path.isdir(TEXT):
+        return []
+    return sorted(f[:-3] for f in os.listdir(TEXT) if f.endswith('.md'))
+
+
+def write_texts(recs):
+    """Renders text/<id>.md to site/cache/<id>.html for each record
+    whose file is html and that has a text."""
+    for i in text_ids():
+        r = next((r for r in recs if r['id'] == i), None)
+        if r is None or r.get('file') != 'html':
+            print(f'warning: text/{i}.md has no record with "file": '
+                  f'"html"; not rendering it', file=sys.stderr)
+            continue
+        with open(os.path.join(TEXT, f'{i}.md'), encoding='utf-8') as f:
+            page = markdown_page(f.read(), r['title'])
+        os.makedirs(CACHE, exist_ok=True)
+        path = os.path.join(CACHE, f'{i}.html')
+        old = None
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as f:
+                old = f.read()
+        if page != old:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(page)
+            print(f'Wrote site/cache/{i}.html')
+
+
+def heading_anchor(text):
+    """The id GitHub gives a heading."""
+    a = re.sub(r'[^\w\- ]', '', text.strip().lower())
+    return a.replace(' ', '-')
+
+
+def markdown_page(text, title):
+    """Renders a Markdown text as a standalone HTML page."""
+    body = MarkdownRenderer().blocks(text.split('\n'))
+    e = html.escape
+    return ('<!DOCTYPE html>\n<html lang="en">\n<head>\n'
+            '<meta charset="utf-8">\n'
+            '<meta name="viewport" '
+            'content="width=device-width, initial-scale=1">\n'
+            f'<title>{e(title)}</title>\n<style>\n'
+            'body { font-family: sans-serif; max-width: 52em;'
+            ' margin: 2em auto; padding: 0 1em; line-height: 1.45; }\n'
+            'pre { background: #f6f6f6; padding: 0.6em;'
+            ' overflow-x: auto; line-height: 1.25; }\n'
+            'code { font-size: 0.92em; }\n'
+            'blockquote { border-left: 3px solid #ccc; margin-left: 0;'
+            ' padding-left: 1em; color: #444; }\n'
+            'table { border-collapse: collapse; }\n'
+            'th, td { border: 1px solid #ccc; padding: 0.2em 0.5em; }\n'
+            'hr { margin: 2.5em 0; }\n'
+            '</style>\n</head>\n<body>\n'
+            f'{body}</body>\n</html>\n')
+
+
+class MarkdownRenderer:
+    """Renders the subset of Markdown described above to HTML."""
+    LIST_ITEM = re.compile(r'(- |\d+\. )')
+    TABLE_RULE = re.compile(r'\|(\s*:?-+:?\s*\|)+\s*$')
+
+    def __init__(self):
+        self.anchors = set()
+
+    def anchor(self, text):
+        a = base = heading_anchor(text)
+        n = 0
+        while a in self.anchors:
+            n += 1
+            a = f'{base}-{n}'
+        self.anchors.add(a)
+        return a
+
+    def blocks(self, lines):
+        out = []
+        i, n = 0, len(lines)
+        while i < n:
+            line = lines[i]
+            if not line.strip():
+                i += 1
+            elif line.startswith('```'):
+                j = i + 1
+                while j < n and lines[j].rstrip() != '```':
+                    j += 1
+                code = html.escape('\n'.join(lines[i + 1:j]), quote=False)
+                out.append(f'<pre><code>{code}</code></pre>\n')
+                i = j + 1
+            elif m := re.match(r'(#{1,6}) (.*)$', line):
+                level, t = len(m.group(1)), m.group(2).strip()
+                out.append(f'<h{level} id="{self.anchor(t)}">'
+                           f'{self.inline(t)}</h{level}>\n')
+                i += 1
+            elif line.strip() == '---':
+                out.append('<hr>\n')
+                i += 1
+            elif line.startswith('>'):
+                j = i
+                while j < n and lines[j].startswith('>'):
+                    j += 1
+                inner = [re.sub(r'^> ?', '', x) for x in lines[i:j]]
+                out.append(f'<blockquote>\n{self.blocks(inner)}'
+                           '</blockquote>\n')
+                i = j
+            elif (line.startswith('|') and i + 1 < n
+                  and self.TABLE_RULE.match(lines[i + 1])):
+                j = i + 2
+                while j < n and lines[j].startswith('|'):
+                    j += 1
+                out.append(self.table(lines[i], lines[i + 2:j]))
+                i = j
+            elif self.LIST_ITEM.match(line):
+                i = self.list(lines, i, out)
+            else:
+                j = i
+                while (j < n and lines[j].strip()
+                       and not lines[j].startswith('```')):
+                    j += 1
+                out.append(f'<p>{self.inline(chr(10).join(lines[i:j]))}'
+                           '</p>\n')
+                i = j
+        return ''.join(out)
+
+    def list(self, lines, i, out):
+        """Renders the list starting at lines[i]; returns the index of
+        the line after it."""
+        ordered = lines[i][0].isdigit()
+        tag = 'ol' if ordered else 'ul'
+        first = int(lines[i].split('.')[0]) if ordered else 1
+        items = []
+        n = len(lines)
+        while i < n:
+            m = self.LIST_ITEM.match(lines[i])
+            if not m or m.group(1)[0].isdigit() != ordered:
+                break
+            pad = len(m.group(1))
+            body = [lines[i][pad:]]
+            i += 1
+            while i < n:
+                if lines[i].startswith(' '):
+                    body.append(lines[i][pad:]
+                                if lines[i][:pad].isspace()
+                                else lines[i].lstrip())
+                elif not lines[i].strip():
+                    k = i
+                    while k < n and not lines[k].strip():
+                        k += 1
+                    if k < n and lines[k].startswith(' '):
+                        body.extend([''] * (k - i))
+                        i = k
+                        continue
+                    break
+                else:
+                    break
+                i += 1
+            if all(x.strip() for x in body) and not any(
+                    x.startswith(('```', '>', '|')) for x in body):
+                items.append(self.inline('\n'.join(body)))
+            else:
+                items.append(self.blocks(body))
+            # A blank line between items does not end the list.
+            k = i
+            while k < n and not lines[k].strip():
+                k += 1
+            if (k < n and k > i
+                    and (mm := self.LIST_ITEM.match(lines[k]))
+                    and mm.group(1)[0].isdigit() == ordered):
+                i = k
+        start = '' if first == 1 else f' start="{first}"'
+        out.append(f'<{tag}{start}>\n'
+                   + ''.join(f'<li>{x}</li>\n' for x in items)
+                   + f'</{tag}>\n')
+        return i
+
+    @staticmethod
+    def cells(row):
+        row = row.strip()
+        if row.startswith('|'):
+            row = row[1:]
+        if row.endswith('|') and not row.endswith('\\|'):
+            row = row[:-1]
+        return [c.strip() for c in re.split(r'(?<!\\)\|', row)]
+
+    def table(self, head, rows):
+        def tr(row, cell):
+            return ('<tr>' + ''.join(f'<{cell}>{self.inline(c)}</{cell}>'
+                                     for c in self.cells(row))
+                    + '</tr>\n')
+        return ('<table>\n' + tr(head, 'th')
+                + ''.join(tr(r, 'td') for r in rows) + '</table>\n')
+
+    def inline(self, text):
+        """Renders inline Markdown: code spans, links, autolinks,
+        escapes, bold, italics and hard breaks."""
+        saved = []
+
+        def save(s):
+            saved.append(s)
+            return f'\x00{len(saved) - 1}\x00'
+
+        out = []
+        i, n = 0, len(text)
+        while i < n:
+            c = text[i]
+            if c == '\\' and i + 1 < n and text[i + 1] in MD_PUNCTUATION:
+                out.append(save(html.escape(text[i + 1])))
+                i += 2
+            elif c == '`':
+                j = text.find('`', i + 1)
+                if j < 0:
+                    out.append(c)
+                    i += 1
+                else:
+                    code = html.escape(text[i + 1:j], quote=False)
+                    out.append(save(f'<code>{code}</code>'))
+                    i = j + 1
+            elif c == '<' and (m := re.match(r'<(https?://[^>\s]+)>',
+                                             text[i:])):
+                u = html.escape(m.group(1))
+                out.append(save(f'<a href="{u}">{u}</a>'))
+                i += m.end()
+            elif c == '[' and (link := self.link(text, i)):
+                label, url, i = link
+                out.append(save(f'<a href="{html.escape(url)}">'
+                                f'{self.inline(label)}</a>'))
+            else:
+                out.append(c)
+                i += 1
+        s = html.escape(''.join(out), quote=False)
+        s = re.sub(r'\*\*(\S(?:.*?\S)??)\*\*', r'<strong>\1</strong>', s,
+                   flags=re.S)
+        s = re.sub(r'(?<!\w)_(\S(?:.*?\S)??)_(?!\w)', r'<em>\1</em>', s,
+                   flags=re.S)
+        s = s.replace('  \n', '<br>\n')
+        while '\x00' in s:
+            s = re.sub('\x00(\\d+)\x00', lambda m: saved[int(m.group(1))], s)
+        return s
+
+    @staticmethod
+    def link(text, i):
+        """If text[i:] starts with "[label](url)", returns label, url and
+        the index after it; brackets and parentheses may nest."""
+        depth, j, n = 0, i, len(text)
+        while j < n:
+            if text[j] == '\\':
+                j += 2
+                continue
+            if text[j] == '[':
+                depth += 1
+            elif text[j] == ']':
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        if j >= n or j + 1 >= n or text[j + 1] != '(':
+            return None
+        depth, k = 0, j + 1
+        while k < n:
+            if text[k] == '(':
+                depth += 1
+            elif text[k] == ')':
+                depth -= 1
+                if depth == 0:
+                    break
+            elif text[k].isspace():
+                return None
+            k += 1
+        if k >= n:
+            return None
+        return text[i + 1:j], text[j + 2:k], k + 1
+
+
+MD_PUNCTUATION = set('\\`*_{}[]()#+-.!|<>')
 
 
 USER_AGENT = 'libris/1.0 (a personal library of papers)'
@@ -3272,6 +3568,9 @@ def main(args):
             die([f'site/cache/{file_name(r)} already exists'])
         if os.path.exists(old_path):
             os.rename(old_path, new_path)
+        old_text = os.path.join(TEXT, f'{old}.md')
+        if os.path.exists(old_text):
+            os.rename(old_text, os.path.join(TEXT, f'{new}.md'))
         save(records)
         print(f'Renamed {old} to {new}')
     elif args and args[0] == '--give-up' and len(args) in (2, 3):

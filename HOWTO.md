@@ -24,7 +24,8 @@ the reference for the record fields and command-line options.
 | Path | What it is | In git? | Served? |
 | --- | --- | --- | --- |
 | `site/index.html` | The generated page | yes | yes |
-| `site/cache/` | The PDFs, named `<id>.pdf` | **no** | yes |
+| `site/cache/` | The PDFs, named `<id>.pdf`, and pages rendered from texts | **no** | yes |
+| `text/` | Texts: works kept as Markdown, named `<id>.md` | **no** | no |
 | `generate.py` | The database (the `records` list) and the page generator | yes | no |
 | `.claude/skills/add-paper/` | Claude skill that adds a paper | yes | no |
 | `hooks/pre-commit` | Runs `./generate.py --check` | yes | no |
@@ -40,7 +41,24 @@ private files are never served.
 
 The PDFs are not in git because most of them are copyrighted by
 their publishers. Each record keeps an `externalUrl` saying where the
-paper came from.
+paper came from. The same goes for the texts.
+
+## Texts
+
+Some works are not papers with a PDF but text that we keep as
+Markdown, such as a blog recovered from the Wayback Machine
+(`pasumansky2009mdx`). The text is `text/<id>.md`, and its record has
+`"file": "html"`. Whenever `./generate.py` writes the page, it also
+renders each text to `site/cache/<id>.html`, a standalone page, because
+the web server does not serve Markdown. Edit the `.md`, never the
+`.html`.
+
+The renderer, in `generate.py`, handles only the Markdown that texts
+use: headings (which get GitHub-style ids, so links such as
+`[x](#some-heading)` work), paragraphs, hard line breaks, fenced code,
+block quotes, lists, tables, rules, links, code spans, `**bold**`,
+`_italics_` and backslash escapes. Escape a literal `*`, `_`, `` ` `` or
+`<` in prose with a backslash.
 
 ## Ids
 
