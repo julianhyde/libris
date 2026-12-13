@@ -138,9 +138,9 @@
 # --attach or --fetch resolves one; --give-up retires it as
 # "unavailable".
 #
-# Texts: a work we keep as Markdown is text/<id>.md, which is not in
-# git and not served. Writing the page renders each text to
-# site/cache/<id>.html; see write_texts.
+# Texts: a work we keep as Markdown is text/<id>.md, which is in git
+# but not served, and is not under this project's license. Writing the
+# page renders each text to site/cache/<id>.html; see write_texts.
 #
 # Only site/ is served (on marmite, by Tomcat). It holds index.html,
 # which is in git, and cache/, the PDFs, which is not. Nothing else
@@ -2580,10 +2580,11 @@ SELF = os.path.abspath(__file__)
 BEGIN_RECORDS = '# BEGIN RECORDS\n'
 END_RECORDS = '# END RECORDS\n'
 # Committed files that need no license header: legal texts, a file
-# with no comment syntax, a generated page, and Claude Code skills,
-# which must begin with their front matter.
+# with no comment syntax, a generated page, Claude Code skills, which
+# must begin with their front matter, and texts, which are their
+# authors' work and not under our license.
 LICENSE_EXEMPT = ['LICENSE', 'NOTICE', '.gitignore', 'site/index.html']
-LICENSE_EXEMPT_DIRS = ['.claude/']
+LICENSE_EXEMPT_DIRS = ['.claude/', 'text/']
 LICENSE_TEXT = 'Licensed under the Apache License, Version 2.0'
 # Commits must not credit Claude as a co-author. --repo checks this
 # many of the most recent commits.

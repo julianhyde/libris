@@ -25,7 +25,7 @@ the reference for the record fields and command-line options.
 | --- | --- | --- | --- |
 | `site/index.html` | The generated page | yes | yes |
 | `site/cache/` | The PDFs, named `<id>.pdf`, and pages rendered from texts | **no** | yes |
-| `text/` | Texts: works kept as Markdown, named `<id>.md` | **no** | no |
+| `text/` | Texts: works kept as Markdown, named `<id>.md` | yes | no |
 | `generate.py` | The database (the `records` list) and the page generator | yes | no |
 | `.claude/skills/add-paper/` | Claude skill that adds a paper | yes | no |
 | `hooks/pre-commit` | Runs `./generate.py --check` | yes | no |
@@ -41,7 +41,7 @@ private files are never served.
 
 The PDFs are not in git because most of them are copyrighted by
 their publishers. Each record keeps an `externalUrl` saying where the
-paper came from. The same goes for the texts.
+paper came from.
 
 ## Texts
 
@@ -52,6 +52,10 @@ Markdown, such as a blog recovered from the Wayback Machine
 renders each text to `site/cache/<id>.html`, a standalone page, because
 the web server does not serve Markdown. Edit the `.md`, never the
 `.html`.
+
+Unlike the PDFs, the texts are in git. They are still their authors'
+work, not covered by this project's license, so they need no license
+header.
 
 The renderer, in `generate.py`, handles only the Markdown that texts
 use: headings (which get GitHub-style ids, so links such as
@@ -182,7 +186,8 @@ the working tree, so what it passes is what is committed.
 * what git tracks: nothing under `site/` but `site/index.html`, and no
   debris (`__pycache__`, `*.pyc`, `*.part`, `*~`);
 * that every committed file has a license header, except `LICENSE`,
-  `NOTICE`, `.gitignore`, the generated page and the Claude skills;
+  `NOTICE`, `.gitignore`, the generated page, the Claude skills and
+  the texts;
 * that none of the last 10 commits has a `Co-Authored-By: Claude`
   line;
 * `generate.py` with pyflakes and pycodestyle. Long lines are allowed

@@ -59,4 +59,5 @@ generated page) are licensed under the [Apache License, Version
 
 The papers themselves are not part of this repository and are not
 covered by that license. Each remains the property of its authors or
-publisher.
+publisher. The same goes for the texts in `text/`: they are in the
+repository, but they are not covered by the license.
