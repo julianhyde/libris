@@ -3048,16 +3048,20 @@ def write_index(recs):
 # it. Like the PDFs, the texts are not in git. The renderer handles
 # the subset of Markdown that the texts use: ATX headings, paragraphs,
 # hard line breaks, fenced code, block quotes, lists, tables, rules,
-# links, autolinks, code spans, bold (**x**), italics (_x_) and
+# links, autolinks, code spans, bold (**x**), italics (_x_, or *x*
+# inside a word), strikethrough (~~x~~), <sub>, <sup> and <br>, and
 # backslash escapes.
 # Headings get GitHub-style ids, so that "[x](#some-heading)" works.
 
 
 def text_ids():
-    """The ids of the texts in text/."""
+    """The ids of the texts in text/. A variant of a text, such as
+    text/<id>.orig.md, the faithful copy that text/<id>.md corrects, is
+    not rendered."""
     if not os.path.isdir(TEXT):
         return []
-    return sorted(f[:-3] for f in os.listdir(TEXT) if f.endswith('.md'))
+    return sorted(f[:-3] for f in os.listdir(TEXT)
+                  if f.endswith('.md') and '.' not in f[:-3])
 
 
 def write_texts(recs):
@@ -3169,9 +3173,10 @@ class MarkdownRenderer:
             elif self.LIST_ITEM.match(line):
                 i = self.list(lines, i, out)
             else:
-                j = i
+                j = i + 1
                 while (j < n and lines[j].strip()
-                       and not lines[j].startswith('```')):
+                       and not lines[j].startswith('```')
+                       and not self.LIST_ITEM.match(lines[j])):
                     j += 1
                 out.append(f'<p>{self.inline(chr(10).join(lines[i:j]))}'
                            '</p>\n')
@@ -3211,7 +3216,8 @@ class MarkdownRenderer:
                     break
                 i += 1
             if all(x.strip() for x in body) and not any(
-                    x.startswith(('```', '>', '|')) for x in body):
+                    x.startswith(('```', '>', '|'))
+                    or self.LIST_ITEM.match(x) for x in body):
                 items.append(self.inline('\n'.join(body)))
             else:
                 items.append(self.blocks(body))
@@ -3263,14 +3269,24 @@ class MarkdownRenderer:
                 out.append(save(html.escape(text[i + 1])))
                 i += 2
             elif c == '`':
-                j = text.find('`', i + 1)
+                run = re.match(r'`+', text[i:]).group()
+                j = text.find(run, i + len(run))
+                while j >= 0 and text[j + len(run):j + len(run) + 1] == '`':
+                    j = text.find(run, j + len(run) + 1)
                 if j < 0:
-                    out.append(c)
-                    i += 1
+                    out.append(run)
+                    i += len(run)
                 else:
-                    code = html.escape(text[i + 1:j], quote=False)
+                    code = text[i + len(run):j]
+                    if (len(code) > 1 and code[0] == ' '
+                            and code[-1] == ' ' and code.strip()):
+                        code = code[1:-1]
+                    code = html.escape(code, quote=False)
                     out.append(save(f'<code>{code}</code>'))
-                    i = j + 1
+                    i = j + len(run)
+            elif c == '<' and (m := re.match(r'</?su[bp]>|<br>', text[i:])):
+                out.append(save(m.group()))
+                i += m.end()
             elif c == '<' and (m := re.match(r'<(https?://[^>\s]+)>',
                                              text[i:])):
                 u = html.escape(m.group(1))
@@ -3288,6 +3304,9 @@ class MarkdownRenderer:
                    flags=re.S)
         s = re.sub(r'(?<!\w)_(\S(?:.*?\S)??)_(?!\w)', r'<em>\1</em>', s,
                    flags=re.S)
+        s = re.sub(r'(?<!\*)\*([^\s*](?:[^*]*?[^\s*])??)\*(?!\*)',
+                   r'<em>\1</em>', s)
+        s = re.sub(r'~~(\S(?:.*?\S)??)~~', r'<del>\1</del>', s, flags=re.S)
         s = s.replace('  \n', '<br>\n')
         while '\x00' in s:
             s = re.sub('\x00(\\d+)\x00', lambda m: saved[int(m.group(1))], s)
@@ -3327,7 +3346,7 @@ class MarkdownRenderer:
         return text[i + 1:j], text[j + 2:k], k + 1
 
 
-MD_PUNCTUATION = set('\\`*_{}[]()#+-.!|<>')
+MD_PUNCTUATION = set('\\`*_{}[]()#+-.!|<>~=')
 
 
 USER_AGENT = 'libris/1.0 (a personal library of papers)'

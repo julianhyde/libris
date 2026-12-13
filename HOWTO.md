@@ -53,6 +53,14 @@ renders each text to `site/cache/<id>.html`, a standalone page, because
 the web server does not serve Markdown. Edit the `.md`, never the
 `.html`.
 
+A text may also have a faithful copy, `text/<id>.orig.md`, that
+reproduces its source exactly, mistakes and all; `text/<id>.md` is
+then that copy with the mistakes corrected, and is what is rendered.
+`diff text/<id>.orig.md text/<id>.md` shows the corrections. For
+`pasumansky2009mdx`, they join code that the blog's formatter split
+into one block per line, and remove the formatter's stylesheet and
+"Copy Code" labels, which the blog showed as text.
+
 Unlike the PDFs, the texts are in git. They are still their authors'
 work, not covered by this project's license, so they need no license
 header.
@@ -61,8 +69,9 @@ The renderer, in `generate.py`, handles only the Markdown that texts
 use: headings (which get GitHub-style ids, so links such as
 `[x](#some-heading)` work), paragraphs, hard line breaks, fenced code,
 block quotes, lists, tables, rules, links, code spans, `**bold**`,
-`_italics_` and backslash escapes. Escape a literal `*`, `_`, `` ` `` or
-`<` in prose with a backslash.
+`_italics_` (`*italics*` inside a word), `~~strikethrough~~`, `<sub>`,
+`<sup>`, `<br>` and backslash escapes. Escape a literal `*`, `_`, `` ` ``,
+`~` or `<` in prose with a backslash.
 
 ## Ids
 

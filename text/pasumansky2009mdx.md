@@ -1,6 +1,6 @@
 # Microsoft OLAP by Mosha Pasumansky
 
-All 118 posts from Mosha Pasumansky's blog <http://sqlblog.com/blogs/mosha/>, November 2004 to December 2009, recovered from the Internet Archive's Wayback Machine. Comments are not included. Links between posts point to sections of this file; other links are as in the original and many are now dead. Images are given as links.
+All 118 posts from Mosha Pasumansky's blog <http://sqlblog.com/blogs/mosha/>, November 2004 to December 2009, recovered from the Internet Archive's Wayback Machine. Comments are not included. Links between posts point to sections of this file; other links are as in the original and many are now dead. Images are given as links. This version corrects mistakes in the original pages; pasumansky2009mdx.orig.md is faithful to them.
 
 ## Contents
 
@@ -147,31 +147,31 @@ All 118 posts from Mosha Pasumansky's blog <http://sqlblog.com/blogs/mosha/>, No
 _Published 2004-11-04 10:14_  
 _Original: <http://sqlblog.com/blogs/mosha/archive/2004/11/04/comparing-members-in-mdx.aspx> ([archived](https://web.archive.org/web/2010/http://sqlblog.com/blogs/mosha/archive/2004/11/04/comparing-members-in-mdx.aspx))_
 
-Often I run across MDX expressions which require to apply different formulas based on whether or not current member is some hierarchy is equal to some particular member. For example, we may need to check whether current time member is the very first month, or whether current account is Flow. While the best way to approach those problems is try to split calculation into several calculations, each one with its own scope, it is not always possible, and the checks for member equivalence are done as part of the MDX expression itself, usually inside condition of **IIF** function. So let's see what is the best way to perform such comparisons both from correctness and performance point of view. I will use the example of check for current account being Flow. So we need to compare two members: On one hand we have MDX expression for the current account - **[Account].CurrentMember**, and on another hand we have unique name of the Flow account - **[Account].&[Flow]**. It is not uncommon to see people trying to write something like following:
+Often I run across MDX expressions which require to apply different formulas based on whether or not current member is some hierarchy is equal to some particular member. For example, we may need to check whether current time member is the very first month, or whether current account is Flow. While the best way to approach those problems is try to split calculation into several calculations, each one with its own scope, it is not always possible, and the checks for member equivalence are done as part of the MDX expression itself, usually inside condition of **IIF** function. So let's see what is the best way to perform such comparisons both from correctness and performance point of view. I will use the example of check for current account being Flow. So we need to compare two members: On one hand we have MDX expression for the current account - **`[Account].CurrentMember`**, and on another hand we have unique name of the Flow account - **`[Account].&[Flow]`**. It is not uncommon to see people trying to write something like following:
 
 ```
 [Account].CurrentMember = [Account].&[Flow]
 ```
 
-While the above expression looks very natural, it is completely wrong ! The reason is that AS2000 implementation of operator "**=**" can only compare numbers or strings. Therefore the implicit data type conversion from member object to scalar is applied (I hope to write an article about MDX data types and type conversions soon) by converting **[Account].CurrentMember** to **[Account].CurrentMember.Value** and converting **[Account].&[Flow]**to **[Account].&[Flow]**.Value . So instead of comparing the member objects, this will compare their cell values ! Needless to say, that beyond the performance hit, this is also serious correctness issue, i.e. if there happen to be another account which accidentally has the same value as Flow account, the comparison will say they are equal. So realizing the problems of the above approach, people try to fix it by using property **Name** of the member, i.e.
+While the above expression looks very natural, it is completely wrong ! The reason is that AS2000 implementation of operator "**=**" can only compare numbers or strings. Therefore the implicit data type conversion from member object to scalar is applied (I hope to write an article about MDX data types and type conversions soon) by converting **`[Account].CurrentMember`** to **`[Account].CurrentMember.Value`** and converting **`[Account].&[Flow]`**to **`[Account].&[Flow]`**`.Value` . So instead of comparing the member objects, this will compare their cell values ! Needless to say, that beyond the performance hit, this is also serious correctness issue, i.e. if there happen to be another account which accidentally has the same value as Flow account, the comparison will say they are equal. So realizing the problems of the above approach, people try to fix it by using property **Name** of the member, i.e.
 
 ```
 [Account].CurrentMember.Name = "Flow"
 ```
 
-Here, the name of the current account is compared against the string **"Flow"**. This is better then the previous one, but it is also not entirely correct. This expression makes an assumption, that Account hierarchy won't contain members with the same name. Analysis Services certainly allows different members in the same hierarchy to have the same name, even if they are children of the same parent. In order to fix this problem, one could improve the expression by relying on the unique names of the members through using **UniqueName** property:
+Here, the name of the current account is compared against the string **`"Flow"`**. This is better then the previous one, but it is also not entirely correct. This expression makes an assumption, that Account hierarchy won't contain members with the same name. Analysis Services certainly allows different members in the same hierarchy to have the same name, even if they are children of the same parent. In order to fix this problem, one could improve the expression by relying on the unique names of the members through using **UniqueName** property:
 
 ```
 [Account].CurrentMember.UniqueName = "[Account].&[Flow]"
 ```
 
-The thinking here is that unique name is called _unique_ because it guarantees uniqueness within the whole cube, and certainly within the hierarchy. I.e. there could be no other member in the cube with unique name **"[Account].&[Flow]"**. Now the expression is correct, but what about performance. **UniqueName** property needs to build a string which represents unique name of the member. The algorithm for building unique name can be quite complex, because it has to guarantee uniqueness across the cube, and it involves lots of operations, such as quoting names in [ ], string concatenation, conversion of key from their native data type to strings etc. All this happens during runtime, together with final phase of string comparison between the newly built unique name of the member and string constant **"[Account].&[Flow]"**. This is really lots of overhead, and all of it can be avoided by using MDX operator **IS** which was designed especially for object comparisons. Using **IS** operator, the condition will become
+The thinking here is that unique name is called _unique_ because it guarantees uniqueness within the whole cube, and certainly within the hierarchy. I.e. there could be no other member in the cube with unique name **`"[Account].&[Flow]"`**. Now the expression is correct, but what about performance. **UniqueName** property needs to build a string which represents unique name of the member. The algorithm for building unique name can be quite complex, because it has to guarantee uniqueness across the cube, and it involves lots of operations, such as quoting names in [ ], string concatenation, conversion of key from their native data type to strings etc. All this happens during runtime, together with final phase of string comparison between the newly built unique name of the member and string constant **`"[Account].&[Flow]"`**. This is really lots of overhead, and all of it can be avoided by using MDX operator **IS** which was designed especially for object comparisons. Using **IS** operator, the condition will become
 
 ```
 [Account].CurrentMember IS [Account].&[Flow]
 ```
 
-What happens now is that during parsing of this expression, engine will resolve constant member object **[Account].&[Flow]** to efficient internal representation (ID of that member), and then during query execution runtime, **IS** operator will simply compare ID of the account member in the current context. Therefore this approach is most efficient and correct way of comparing the members.
+What happens now is that during parsing of this expression, engine will resolve constant member object **`[Account].&[Flow]`** to efficient internal representation (ID of that member), and then during query execution runtime, **IS** operator will simply compare ID of the account member in the current context. Therefore this approach is most efficient and correct way of comparing the members.
 
 ---
 
@@ -180,7 +180,7 @@ What happens now is that during parsing of this expression, engine will resolve 
 _Published 2004-11-09 10:23_  
 _Original: <http://sqlblog.com/blogs/mosha/archive/2004/11/09/converting-strings-to-numbers-in-mdx-or-strtovalue-vs-val.aspx> ([archived](https://web.archive.org/web/2010/http://sqlblog.com/blogs/mosha/archive/2004/11/09/converting-strings-to-numbers-in-mdx-or-strtovalue-vs-val.aspx))_
 
-In Analysis Services 2000 there often a need to convert string to number. Usually it happens when there is a level which has member property, and the values for that member property represent some number. For example, in the FoodMart 2000 sample database, the [Store Name] level of the [Store] hierarchy has member property called [Store Sqft] which represents size of the store in square feet. However, the only way in Analysis Services 2000's to access those values from MDX is by using **.Properties** function, which always returns a string regardless of the data type of the member property. It is worth to note, that internally, Analysis Services doesn't store member properties as strings, it really preserves the true data type, but unfortunately this data type is not exposed in MDX. So the user now needs to convert back this string to the number in order to perform some calculations using it. Normally one looks at MDX function list, and quickly spots the **StrToValue** function, which accepts string and returns number - so from the first look it seems like the perfect choice, so user writes something like
+In Analysis Services 2000 there often a need to convert string to number. Usually it happens when there is a level which has member property, and the values for that member property represent some number. For example, in the FoodMart 2000 sample database, the [Store Name] level of the [Store] hierarchy has member property called [Store Sqft] which represents size of the store in square feet. However, the only way in Analysis Services 2000's to access those values from MDX is by using `.Properties` function, which always returns a string regardless of the data type of the member property. It is worth to note, that internally, Analysis Services doesn't store member properties as strings, it really preserves the true data type, but unfortunately this data type is not exposed in MDX. So the user now needs to convert back this string to the number in order to perform some calculations using it. Normally one looks at MDX function list, and quickly spots the **`StrToValue`** function, which accepts string and returns number - so from the first look it seems like the perfect choice, so user writes something like
 
 ```
 StrToValue([Store].CurrentMember.Properties("Store Sqft"))
@@ -193,7 +193,7 @@ WITH MEMBER Measures.x AS 'StrToValue([Store].CurrentMember.Properties("Store Sq
 SELECT {x} ON 0, [Store].[Store Name].Members ON 1 FROM Sales
 ```
 
-We will notice immediately, that some stores (like [Store 21], [HQ], [Store 24] etc) have #ERR against them instead of the number. What happened ? It turns out that for those stores the dimension table doesn't contain values for the store size in sqft - the column is blank. So **[Store].CurrentMember.Properties("Store Sqft")** returns for those stores empty string, and **StrToValue("")** for empty string raises an error. So it is at first puzzling, why would **StrToValue** return an error for empty string input, and it is even more puzzling looking into error description. Analysis Services 2000 version of the error reads
+We will notice immediately, that some stores (like [Store 21], [HQ], [Store 24] etc) have #ERR against them instead of the number. What happened ? It turns out that for those stores the dimension table doesn't contain values for the store size in sqft - the column is blank. So **`[Store].CurrentMember.Properties("Store Sqft")`** returns for those stores empty string, and **`StrToValue("")`** for empty string raises an error. So it is at first puzzling, why would **`StrToValue`** return an error for empty string input, and it is even more puzzling looking into error description. Analysis Services 2000 version of the error reads
 
 ```
 Formula error - syntax error - unexpected end of expression
@@ -205,13 +205,13 @@ And Analysis Services 2005 words it a little better:
 An MDX expression was expected. A full statement was specified
 ```
 
-It is still not clear what expression was expected, and why it had unexpected end. The answer is that StrTo... family of functions (i.e. **StrToValue**, **StrToMember**, **StrToSet** etc), **parse** their input strings using MDX parser, **build** an MDX expression from it and then **execute** it. I.e. they treat the input string as MDX expression itself. Therefore, all of the following is valid and work:
+It is still not clear what expression was expected, and why it had unexpected end. The answer is that `StrTo...` family of functions (i.e. `StrToValue, StrToMember, StrToSet` etc), **parse** their input strings using MDX parser, **build** an MDX expression from it and then **execute** it. I.e. they treat the input string as MDX expression itself. Therefore, all of the following is valid and work:
 
-**StrToValue("1+1"),** **StrToValue("[Store].CurrentMember.Children.Count****")** etc
+`StrToValue("1+1"), StrToValue("[Store].CurrentMember.Children.Count")` etc
 
-When MDX parser is fed with empty string, it cannot reduce it to any MDX expression - hence an error is raised. (Analysis Services 2005 MDX parser actually recognizes it as a statement, albeit empty statement, which is allowed by XML/A standard, but obviously **StrToValue** cannot deal with it, since it needs an expression to execute, not a statement)
+When MDX parser is fed with empty string, it cannot reduce it to any MDX expression - hence an error is raised. (Analysis Services 2005 MDX parser actually recognizes it as a statement, albeit empty statement, which is allowed by XML/A standard, but obviously `StrToValue` cannot deal with it, since it needs an expression to execute, not a statement)
 
-Now this explanation also highlights a performance problem of using **StrToValue** in order to convert string to member - there is relatively big overhead in parsing MDX, building execution tree, running expression evaluation etc for such a simple string as conversion of string to number. So what should be used instead ? The answer is **Val** function. **Val** function is not actually an MDX function - it is VBA function, and Analysis Services automatically make all of the applicable VBA functions part of accepted MDX. So for clarity reasons only, I will write **VBA!Val** instead of **Val**, but really both of them are the same. So the correct way to write the string to number conversion is
+Now this explanation also highlights a performance problem of using `StrToValue` in order to convert string to member - there is relatively big overhead in parsing MDX, building execution tree, running expression evaluation etc for such a simple string as conversion of string to number. So what should be used instead ? The answer is **`Val`** function. **`Val`** function is not actually an MDX function - it is VBA function, and Analysis Services automatically make all of the applicable VBA functions part of accepted MDX. So for clarity reasons only, I will write **`VBA!Val`** instead of `Val`, but really both of them are the same. So the correct way to write the string to number conversion is
 
 ```
 VBA!Val([Store].CurrentMember.Properties("Store Sqft"))
@@ -250,13 +250,7 @@ But actually, many times those checks should not be done in the first place. In 
 
 ```
 CREATE CELL CALCULATION <cube>.<name>
-```
-
-```
 FOR '([Measures].[Remainder])',
-```
-
-```
 CONDITION = 'NOT ([Products].CurrentMember.Level.Name IS [Products].[Assortiment])'
 ```
 
@@ -264,19 +258,11 @@ However, in this scenario, it is better not to use condition, but instead move i
 
 ```
 CREATE CELL CALCULATION <cube>.<name>
-```
-
-```
 FOR '([Measures].[Remainder],
-```
-
-```
-Descendants([Products].[All Member], [Products].[Assortiment], BEFORE))'
+      Descendants([Products].[All Member], [Products].[Assortiment], BEFORE))'
 ```
 
 The difference between the two is that in the first one, for every single cell under the scope of the cell calculation condition should be evaluated, and even when the condition is written in the most efficient way (i.e. using IS operator), it is still evaluation of MDX expression for every cell. When the level is excluded by the scope of the cell calculation, the cells are excluded in much more efficient manner by checking whether or not they are part of precomputed subcube.
-
-.csharpcode, .csharpcode pre { font-size: small; color: black; font-family: consolas, "Courier New", courier, monospace; background-color: #ffffff; /\*white-space: pre;\*/ } .csharpcode pre { margin: 0em; } .csharpcode .rem { color: #008000; } .csharpcode .kwrd { color: #0000ff; } .csharpcode .str { color: #006080; } .csharpcode .op { color: #0000c0; } .csharpcode .preproc { color: #cc6633; } .csharpcode .asp { background-color: #ffff00; } .csharpcode .html { color: #800000; } .csharpcode .attr { color: #ff0000; } .csharpcode .alt { background-color: #f4f4f4; width: 100%; margin: 0em; } .csharpcode .lnum { color: #606060; }
 
 ---
 
@@ -289,18 +275,18 @@ After my previous [post](#converting-strings-to-numbers-in-mdx-or-strtovalue-vs-
 
 First of all, we need to look into all possible ways to access member properties:
 
-1. **.Properties** MDX function, i.e. **[Store].CurrentMember.Properties("Store Sqft")**
+1. **.Properties** MDX function, i.e. `[Store].CurrentMember.Properties("Store Sqft")`
 2. **DIMENSION PROPERTIES** clause in the MDX **SELECT** statement, i.e.  
-   **SELECT [Store].[Store Name].MEMBERS DIMENSION PROPERTIES [Store].[Store Name].[Store Sqft] ON 0**
+   `SELECT [Store].[Store Name].MEMBERS DIMENSION PROPERTIES [Store].[Store Name].[Store Sqft] ON 0`
 3. **MDSCHEMA_PROPERTIES** schema rowset.
 4. In ADOMD.NET, Member object has MemberProperties collection (which is implemented using one of the three methods listed above)
 5. Some of the intrinsic properties can be accessed directly as MDX properties, for example **.Name**, **.UniqueName, .Level** etc.
-6. In AS2005 member properties are modeled as attributes which have their own hierarchies, therefore they can be addressed in MDX as real members, i.e. **[Store].[Store Sqft].CurrentMember**
+6. In AS2005 member properties are modeled as attributes which have their own hierarchies, therefore they can be addressed in MDX as real members, i.e. `[Store].[Store Sqft].CurrentMember`
 
 Each one of those methods may work differently with respect to data types. Depending on the context, the data type may be MDX data type, .NET data type, VARIANT data type, OLEDB data type etc. To complicate things even further, member property can have more then one data type, i.e. it has name (which is always a string), but also a key (which has its native type and type of the binding), the key can be composite (where every component could have its own data type) and AS2005 introduces yet another binding for the “value“ of member (which can have completely different data type).
 
 So by now you hopefully appreciate the the issue here is somewhat complex, but AS2005 has nice and elegant solution, which I hope to describe in one of the future blogs.Going back to the original question of how to get **.Properties** function to return strongly typed result and not always string like in AS2K - we simply added new flag to that function. I.e.  
-**[Store].CurrentMember.Properties("Store Sqft",TYPED)**  
+**`[Store].CurrentMember.Properties("Store Sqft",TYPED)`**  
 does it.
 
 ---
@@ -337,27 +323,27 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2004/12/06/adomd-net-source-c
 One of the more publicized features of Analysis Services 2005 is the intrinsic support for the KPIs (for more information on Analysis Services 2005 check out [http://www.mosha.com/msolap/yukon.htm](http://www.mosha.com/msolap/yukon.htm)). KPIs are defined by cube designer and any client application can programmatically get the rich metadata about them (i.e. Goals, Trends, Graphics etc) and query them. Support for programmability of KPIs is built-in into all layers of Analysis Services APIs - schema rowset in XML for Analysis, OLEDB for OLAP, MDX functions, objects in ADOMD.NET object model etc. In September Olivier Pieri visited our team in Redmond for two weeks in a SWAP project, and implemented KPIViewer - an ASP.NET application for querying and displaying KPIs. Now he was kind enough to publish the essentional ADOMD.NET code for it in his [blog](http://blogs.msdn.com/olivier_pieri/archive/2004/12/06/275811.aspx). Another interesting thing about that source code is that it makes use of parametric queries in ADOMD.NET. Parametric queries are something that application developers have asked for and now Analysis Services 2005 supports them. One additional comment about Olivier's code - when he wrote it, the MDX functions KPIValue, KPIGoal, KPITrend etc didn't accept KPI name as a string, and a result he was forced to use StrToMember functions in the MDX query generation. In the more recent Yukon builds it changed, so the code now will be simplified - i.e. the following snippet
 
 ```
-myKPICommand.CommandText = @"
-   SELECT { strtomember(@Value), strtomember(@Goal), strtomember(@Status), strtomember(@Trend) }
-   ON COLUMNS FROM [" +myCubeDef.Name + "]";
-myKPICommand.Parameters.Clear();
-myKPICommand.Parameters.Add(new AdomdParameter("Value", "KPIValue([" + k.Name + "])"));
-myKPICommand.Parameters.Add(new AdomdParameter("Goal", "KPIGoal([" + k.Name + "])"));
-myKPICommand.Parameters.Add(new AdomdParameter("Status", "KPIStatus([" + k.Name + "])"));
-myKPICommand.Parameters.Add(new AdomdParameter("Trend", "KPITrend([" + k.Name + "])"));
+ myKPICommand.CommandText = @"
+    SELECT { strtomember(@Value), strtomember(@Goal), strtomember(@Status), strtomember(@Trend) }
+    ON COLUMNS FROM [" +myCubeDef.Name + "]";
+ myKPICommand.Parameters.Clear();
+ myKPICommand.Parameters.Add(new AdomdParameter("Value", "KPIValue([" + k.Name + "])"));
+ myKPICommand.Parameters.Add(new AdomdParameter("Goal", "KPIGoal([" + k.Name + "])"));
+ myKPICommand.Parameters.Add(new AdomdParameter("Status", "KPIStatus([" + k.Name + "])"));
+ myKPICommand.Parameters.Add(new AdomdParameter("Trend", "KPITrend([" + k.Name + "])"));
 ```
 
 would become
 
 ```
-myKPICommand.CommandText = @"
-   SELECT { KPIValue(@Value), KPIGoal(@Goal), KPIStatus(@Status), KPITrend(@Trend) }
-   ON COLUMNS FROM [" +myCubeDef.Name + "]";
-myKPICommand.Parameters.Clear();
-myKPICommand.Parameters.Add(new AdomdParameter("Value", k.Name));
-myKPICommand.Parameters.Add(new AdomdParameter("Goal",  k.Name));
-myKPICommand.Parameters.Add(new AdomdParameter("Status",k.Name));
-myKPICommand.Parameters.Add(new AdomdParameter("Trend", k.Name));
+ myKPICommand.CommandText = @"
+    SELECT { KPIValue(@Value), KPIGoal(@Goal), KPIStatus(@Status), KPITrend(@Trend) }
+    ON COLUMNS FROM [" +myCubeDef.Name + "]";
+ myKPICommand.Parameters.Clear();
+ myKPICommand.Parameters.Add(new AdomdParameter("Value", k.Name));
+ myKPICommand.Parameters.Add(new AdomdParameter("Goal",  k.Name));
+ myKPICommand.Parameters.Add(new AdomdParameter("Status",k.Name));
+ myKPICommand.Parameters.Add(new AdomdParameter("Trend", k.Name));
 ```
 
 Finally, below is the sample screenshot of how it would look like:
@@ -410,31 +396,43 @@ Additional resources:
 _Published 2004-12-21 19:50 · Tags: mdx_  
 _Original: <http://sqlblog.com/blogs/mosha/archive/2004/12/21/using-linear-regression-mdx-functions-for-forecasting.aspx> ([archived](https://web.archive.org/web/2010/http://sqlblog.com/blogs/mosha/archive/2004/12/21/using-linear-regression-mdx-functions-for-forecasting.aspx))_
 
-MDX provides several functions for computing linear regression, however those functions are anything but intuitive or easy to use. This is definitely an area in MDX, that given a chance I would've done differently now. The problem is that when we designed those functions, we unnecessarily generalized them so it would be possible to use them on any dimension with any expression for both "x" and "y" coordinates, but in the process of generalization, we made the most natural use cases - forecasting by Time too difficult and unnatural. Microsoft even published [KB article 307276](http://support.microsoft.com/kb/q307276/) which explains how to use MDX Linear Regressions family of functions. Unfortunately, while syntactically and mathematically the examples in this KB article are correct, they don't make sense from the business problem point of view, because instead of time, they use "Units Sales" as an "x" coordinate. So let's try to understand how those functions work and what they expect as parameters. I will be focusing on the LinRegPoint function, since it is one of the more useful functions, but same principals apply to others as well. Let's start with what Books Online tell us about it. I slightly modified the content of BOL, because it makes reference to other LinReg_xxx_ functions.
+MDX provides several functions for computing linear regression, however those functions are anything but intuitive or easy to use. This is definitely an area in MDX, that given a chance I would've done differently now. The problem is that when we designed those functions, we unnecessarily generalized them so it would be possible to use them on any dimension with any expression for both "x" and "y" coordinates, but in the process of generalization, we made the most natural use cases - forecasting by Time too difficult and unnatural. Microsoft even published [KB article 307276](http://support.microsoft.com/kb/q307276/) which explains how to use MDX Linear Regressions family of functions. Unfortunately, while syntactically and mathematically the examples in this KB article are correct, they don't make sense from the business problem point of view, because instead of time, they use "Units Sales" as an "x" coordinate. So let's try to understand how those functions work and what they expect as parameters. I will be focusing on the LinRegPoint function, since it is one of the more useful functions, but same principals apply to others as well. Let's start with what Books Online tell us about it. I slightly modified the content of BOL, because it makes reference to other LinReg*xxx* functions.
 
 [http://msdn.microsoft.com/library/default.asp?url=/library/en-us/olapdmad/agmdxfunctions_8n3o.asp](http://msdn.microsoft.com/library/default.asp?url=/library/en-us/olapdmad/agmdxfunctions_8n3o.asp)
 
-```
-LinRegPoint Calculates the linear regression of a set and returns the value of y in the regression line y = ax + b.  Syntax LinRegPoint(«Numeric Expression», «Set», «Y-Numeric Expression»[, «X-Numeric Expression»]) Remarks Linear regression that uses the least-squares method calculates the equation of the best-fit line for a series of points. Let the regression line be given by the following equation, where a is called the slope and b is called the intercept:  y = ax+b LinRegPoint uses its last three arguments like the other LinRegxxx functions use them: to calculate the regression line, i.e. it evaluates «Set» against the «Y-Numeric Expression» to get the set of values for the y-axis. It then evaluates «Set» against the «X-Numeric Expression», if present, to get the set of values for the x-axis. If the «X-Numeric Expression» is not present, the function uses the members of «Set» as values for the x-axis. Then, the function evaluates the first argument and uses the resulting number as the x value in the regression equation (y = ax + b) to calculate the y value.
-```
+> #### LinRegPoint
+>
+> Calculates the linear regression of a set and returns the value of _y_ in the regression line y = ax + b.
+>
+> ###### Syntax
+>
+> **LinRegPoint**(«Numeric Expression», «Set», «Y-Numeric Expression»[, «X-Numeric Expression»])
+>
+> ###### Remarks
+>
+> Linear regression that uses the least-squares method calculates the equation of the best-fit line for a series of points. Let the regression line be given by the following equation, where _a_ is called the slope and _b_ is called the intercept:
+>
+> y = ax+b
+>
+> **LinRegPoint** uses its last three arguments like the other **LinReg**_xxx_ functions use them: to calculate the regression line, i.e. it evaluates «Set» against the «Y-Numeric Expression» to get the set of values for the y-axis. It then evaluates «Set» against the «X-Numeric Expression», if present, to get the set of values for the x-axis. If the «X-Numeric Expression» is not present, the function uses the members of «Set» as values for the x-axis. Then, the function evaluates the first argument and uses the resulting number as the _x_ value in the regression equation (y = ax + b) to calculate the _y_ value.
 
-Let's try to understand what this means. The idea is simple, really. In order to compute the coefficients _a_ and _b_ (also known as "slope" and "intercept" of the regression), the algorithm needs set of points - { (x1 y1), (x2 y2), ... (xk yk) }. LinReg_xxx_ functions produce this set of points by saying that applying «Y-Numeric Expression» to the «Set» produces values for y1, y2 ... yk and that applying «Y-Numeric Expression» to the «Set» produces values for x1, x2 ... xk. Let's take concrete example: In the Foodmart sample database, in the cube sales, we have data for Store Sales measure in 1997, and we would like to forecast Store Sales in 1998 using linear regression. The graph for Store Sales over time in 1997 looks like following:
+Let's try to understand what this means. The idea is simple, really. In order to compute the coefficients _a_ and _b_ (also known as "slope" and "intercept" of the regression), the algorithm needs set of points - { (x<sub>1</sub> y<sub>1</sub>), (x<sub>2</sub> y<sub>2</sub>), ... (x<sub>k</sub> y<sub>k</sub>) }. LinReg*xxx* functions produce this set of points by saying that applying «Y-Numeric Expression» to the «Set» produces values for y<sub>1</sub>, y<sub>2</sub> ... y<sub>k</sub> and that applying «Y-Numeric Expression» to the «Set» produces values for x<sub>1</sub>, x<sub>2</sub> ... x<sub>k</sub>. Let's take concrete example: In the Foodmart sample database, in the cube sales, we have data for Store Sales measure in 1997, and we would like to forecast Store Sales in 1998 using linear regression. The graph for Store Sales over time in 1997 looks like following:
 
 [Image: image](http://www.mosha.com/msolap/images/linreg1.gif)
 
-So let's see how to model those (x,y) coordinates in MDX. The expression for y1, y2 ... yk is trivial - we will just use [Measures].[Store Sales]. But what expression to use for the x1, x2 ... xk ? Basically, we want to put months on the axis X using following translation: 1997.Q1.January - 1, 1997.Q1.February - 2 etc. This can be achieved through various ways. One way, is to define a member property on the Month level which will do the mapping. Then the expression will become (assuming that XPosition is the name of that member property)
+So let's see how to model those (x,y) coordinates in MDX. The expression for y<sub>1</sub>, y<sub>2</sub> ... y<sub>k</sub> is trivial - we will just use [Measures].[Store Sales]. But what expression to use for the x<sub>1</sub>, x<sub>2</sub> ... x<sub>k</sub>? Basically, we want to put months on the axis X using following translation: 1997.Q1.January - 1, 1997.Q1.February - 2 etc. This can be achieved through various ways. One way, is to define a member property on the Month level which will do the mapping. Then the expression will become (assuming that XPosition is the name of that member property)
 
 ```
 Val(Time.CurrentMember.Properties("XPosition"))
 ```
 
-There is also a generic way to convert Month into its position on X axis without introducing new member properties. The MDX function Rank does exactly that - returns position of an element inside the set. So the set would be the all the months, i.e. [Time].[Month].Members, or making it a little bit more general - [Time].CurrentMember.Level.Members - this will give all the members from the current level in Time. So the «X-Numeric Expression» will look now
+There is also a generic way to convert Month into its position on X axis without introducing new member properties. The MDX function Rank does exactly that - returns position of an element inside the set. So the set would be the all the months, i.e. `[Time].[Month].Members`, or making it a little bit more general - `[Time].CurrentMember.Level.Members` - this will give all the members from the current level in Time. So the «X-Numeric Expression» will look now
 
 ```
 Rank([Time].CurrentMember, [Time].CurrentMember.Level.Members)
 ```
 
-This is actually the most difficult part about LinReg functions - how to construct expression for the X axis. Everything else now becomes simple. Next thing that needs to be defined is «Set», i.e. over which domain the points ( xi yi ) need to computed, i.e. what would be the range of months for which we have actual Store Sales and which will be used to build linear regression's slope and intercept. It is possible to programmatically with MDX to find out the dates which had data, but this really goes outside of the scope of this article, so we will just hardcode the "training set" to be months in 1997, since this is where we have data in Foodmart's Sales cube anyway. Therefore the expression for «Set» will be
+This is actually the most difficult part about LinReg functions - how to construct expression for the X axis. Everything else now becomes simple. Next thing that needs to be defined is «Set», i.e. over which domain the points ( x<sub>i</sub>y<sub>i</sub> ) need to computed, i.e. what would be the range of months for which we have actual Store Sales and which will be used to build linear regression's slope and intercept. It is possible to programmatically with MDX to find out the dates which had data, but this really goes outside of the scope of this article, so we will just hardcode the "training set" to be months in 1997, since this is where we have data in Foodmart's Sales cube anyway. Therefore the expression for «Set» will be
 
 ```
 Descendants([Time].&[1997],[Time].CurrentMember.Level)
@@ -472,7 +470,7 @@ Scope:
 [Time].[Month].MEMBERS, {[Category].&[FORECAST]}
 ```
 
-- i.e. it applies to the Month level and to FORECAST category only
+\- i.e. it applies to the Month level and to FORECAST category only
 
 Expression:
 
@@ -524,13 +522,11 @@ CREATE MEMBER [Measures].[LastNonEmptyPrice] AS
    ' Iif(NOT IsEmpty([Measures].[Price], [Measures].[Price], [Time].PrevMember) '  *
 ```
 
-\* ("MDX Solutions" book then goes into additional complications to account for the case when [Time].PrevMember is empty member, but this is really not needed neither in first example, nor in this one, since in that case it will evaluate to NULL member, which will automatically break recursion and return empty value).
+<sup>\*</sup> ("MDX Solutions" book then goes into additional complications to account for the case when [Time].PrevMember is empty member, but this is really not needed neither in first example, nor in this one, since in that case it will evaluate to NULL member, which will automatically break recursion and return empty value).
 
 There are more examples where recursion in MDX comes handy, but what we want here is to answer the question that George Spofford asks at page 68 of "MDX Solutions":
 
-```
-We do not know whether to recommend recursive functions as general style because we do not know how deep the stack that the recursion relies on is. It seems to be deep enough for all applications that we have tried.
-```
+> We do not know whether to recommend recursive functions as general style because we do not know how deep the stack that the recursion relies on is. It seems to be deep enough for all applications that we have tried.
 
 Analysis Services uses thread's stack for the recursive MDX function calls. Prior to AS2K SP3, there was a scalability bug, which caused about 150 KBs to be used per single recursion iteration. What it meant, that with the stack size of 4 MBs - there was space for only about 30 recursive calls. It is pure luck, that George didn't run into this limitation when he wrote a book, because if the data on which he tested was sparse enough to have 30 months in which price didn't change - the recursion calculation would've exhausted the thread stack and returned an error. In AS2KSP3 this problem was fixed, and depending on the MDX functions which are being executed, the cost of one recursion call went down to few KBs, which left room for hundreds of recursion iterations before the limit was reached. But we didn't stop there in SP3 ! What we have done, is whenever we saw that we are about to use all the stack from the current stack, we would create new thread with twice as much stack size as the current one and so on. Basically, the stack size is made virtually infinite, i.e. limited only by the amount of memory in the machine. In Analysis Services 2005 the implementation is very similar, with the difference that instead of creating new threads it creates new fibers, which are lighter and should put less load on the Windows.
 
@@ -617,7 +613,7 @@ Taking into account all the if's and but's above, the results are still interest
 
 Functions mentioned in more then 200 threads
 
-| MDX Function | # threads |
+| MDX Function | \# threads |
 |---|---|
 | CurrentMember | 3660 |
 | IIF | 1340 |
@@ -630,53 +626,9 @@ Functions mentioned in more then 200 threads
 | IsEmpty | 265 |
 | TopCount | 211 |
 
-MDX Function
-
-# threads
-
-CurrentMember
-
-3660
-
-IIF
-
-1340
-
-Descendants
-
-826
-
-Generate
-
-670
-
-Crossjoin
-
-593
-
-NonEmptyCrossJoin
-
-373
-
-Avg
-
-350
-
-Ytd
-
-285
-
-IsEmpty
-
-265
-
-TopCount
-
-211
-
 Functions mentioned in less then 5 threads:
 
-| MDX Function | # threads |
+| MDX Function | \# threads |
 |---|---|
 | DrilldownMemberBottom | 0 |
 | DrilldownMemberTop | 0 |
@@ -698,90 +650,6 @@ Functions mentioned in less then 5 threads:
 | LinRegIntercect | 3 |
 | TupleToStr | 3 |
 | Covariance | 4 |
-
-MDX Function
-
-# threads
-
-DrilldownMemberBottom
-
-0
-
-DrilldownMemberTop
-
-0
-
-IsSibling
-
-0
-
-LinRegR2
-
-0
-
-LinRegVariance
-
-0
-
-StdevP
-
-0
-
-VarianceP
-
-0
-
-CalculationCurrentPass
-
-1
-
-CovarianceN
-
-1
-
-DrilldownLevelTop
-
-1
-
-DrillupMemebr
-
-1
-
-StddevP
-
-1
-
-StripCalculatedMembers
-
-1
-
-VarP
-
-1
-
-BottomSum
-
-2
-
-DrilldownLevelBottom
-
-2
-
-DrillupLevel
-
-2
-
-LinRegIntercect
-
-3
-
-TupleToStr
-
-3
-
-Covariance
-
-4
 
 Full list can be found here: [http://www.mosha.com/msolap/data/MDXFunctionsPopularity.xls](http://www.mosha.com/msolap/data/MDXFunctionsPopularity.xls)
 
@@ -870,9 +738,9 @@ Or, if the calculation really needs to be defined on the leaf-level of the cube,
 Don't you agree that this looks pretty elegant - compute the multiplication at the leaves for Dollars Sold measure and then automatically aggregate it up ! Even in AS2K the expression can be made to be more independent of metadata. Dimensions still need to be listed by names, but instead of specifying the last level in each dimension for the Descendants function, it is possible to use LEAVES flag, i.e.
 
 ```
-Descendants ([Time].CurrentMember, , LEAVES),
-Descendants ([Geography].CurrentMember, , LEAVES),
-Descendants ([Products].CurrentMember, , LEAVES)
+  Descendants ([Time].CurrentMember, , LEAVES),
+  Descendants ([Geography].CurrentMember, , LEAVES),
+  Descendants ([Products].CurrentMember, , LEAVES)
 ```
 
 In "MDX Solutions" book, [Last Update of Price] is a calculation by itself. But how would have we implemented this scenario, if [Last Update of Price] was a regular, non-calculated measure. Well, obviously the best solution would be not to do it in MDX at all, and instead load during processing by defining Dollars Sales as a measure derived from SQL row expression - [Units Sold] \* [Last Update of Price]. However this only possible if both [Units Sold] and [Last Update of Price] come from the same fact table and are at the same granularity. In Analysis Services 2005 actually there is a way to define such expressions to be done during processing even if measures are from different fact tables and at different granularities (this is done similarly to how many-to-many dimensions are done) - but this is very interesting subject by itself, and deserves dedicated article. So let's assume that for some reason we cannot perform this aggregation during processing time. Perhaps it needs to be done at granularity above the leaf-level. Or perhaps [Units Sold] and [Last Update of Price] are not measures, but instead members of Account dimension etc. Then, if there are no other calculations affecting those measures (such as custom member formulas or cell calculations), we can use the infamous NonEmptyCrossJoin function to significantly reduce the space to iterate over:
@@ -907,7 +775,7 @@ Here we get best of both worlds - intermediate results can be reused just like i
 _Published 2005-02-16 20:06 · Tags: ssas_  
 _Original: <http://sqlblog.com/blogs/mosha/archive/2005/02/16/understanding-changes-in-yukon-mdx-part-i.aspx> ([archived](https://web.archive.org/web/2010/http://sqlblog.com/blogs/mosha/archive/2005/02/16/understanding-changes-in-yukon-mdx-part-i.aspx))_
 
-When I did a review of “[Analysis Services 2000 vs 2005](http://sqljunkies.com/WebLog/mosha/archive/2005/01/30/7031.aspx)” presentation, I mentioned, that changes to MDX were not covered at all in it, and I also noted, that changes to MDX in Yukon could easily fill several presentations by themselves. And they do. In July, Rob Zare has delivered Webcast called “Understanding changes in Yukon MDX Part I”. This Webcast was mostly based on the presentation that Rob and myself prepared together for the Yukon Technical Preview. When Beta 2 shipped, this Webcast was supposed to become available, but while everybody whom I asked assures me that it is available somewhere (on Betaplace, or perhaps on Beta 2 DVD), nobody was able to point out the exact location. Since we are getting a lot of questions in the newsgroup on this subject, I decided at least to make the slides available. While this is not as good as recorded Webcast - it is still better then nothing :) Note that this is just Part I, and it was impossible to cover everything, so we had to chose what we thought would fit the “introduction“ presentation. We are working now on the “advanced“ presentation - so let me know if you want some particular content to be included there.
+When I did a review of “[Analysis Services 2000 vs 2005](#analysis-services-2000-vs-2005)” presentation, I mentioned, that changes to MDX were not covered at all in it, and I also noted, that changes to MDX in Yukon could easily fill several presentations by themselves. And they do. In July, Rob Zare has delivered Webcast called “Understanding changes in Yukon MDX Part I”. This Webcast was mostly based on the presentation that Rob and myself prepared together for the Yukon Technical Preview. When Beta 2 shipped, this Webcast was supposed to become available, but while everybody whom I asked assures me that it is available somewhere (on Betaplace, or perhaps on Beta 2 DVD), nobody was able to point out the exact location. Since we are getting a lot of questions in the newsgroup on this subject, I decided at least to make the slides available. While this is not as good as recorded Webcast - it is still better then nothing :) Note that this is just Part I, and it was impossible to cover everything, so we had to chose what we thought would fit the “introduction“ presentation. We are working now on the “advanced“ presentation - so let me know if you want some particular content to be included there.
 
 - MDX in UDM - cube space, autoexist, attributes vs. hierarchies, cell coordinates etc
 - MDX Scripts - declarative vs. procedural, centralized calculation management etc
@@ -937,7 +805,7 @@ In the scenarios of corporate reporting it is typical to have organizational str
 Aggregate(Ogranization.CurrentMember.Children, Val(Ogranization.CurrentMember.Properties(”Weight”))*Measures.CurrentMember)
 ```
 
-Where Weight is defined as member property of the Organization which holds the value of percentage of ownership to the parent. In Analysis Services 2005 this can be done natively. What we have done is to extend the notion of unary operators. Previously, unary operator could have been only one of the following: +, -, \*, / and ~. In Analysis Services 2005, it is possible to put inside unary operator any numeric value, which will interpreted as weight to multiple by before aggregating up. Typically this will be a number between 0 and 1, but it doesn't have to. Now, the unary operator “+” is just a private case of weight “1”, unary operator “-” private case of weight “-1”, and unary operator “~” is private case of weight “0”. Sample database Adventure Works has example of weights as unary operators on the Organization dimension. Take a look how nice they look in UI, you don't really even need to browse unary operators binding, because UI is smart enough to automatically show the weights right next to the icon.
+Where Weight is defined as member property of the Organization which holds the value of percentage of ownership to the parent. In Analysis Services 2005 this can be done natively. What we have done is to extend the notion of unary operators. Previously, unary operator could have been only one of the following: +, -, \*, / and \~. In Analysis Services 2005, it is possible to put inside unary operator any numeric value, which will interpreted as weight to multiple by before aggregating up. Typically this will be a number between 0 and 1, but it doesn't have to. Now, the unary operator “+” is just a private case of weight “1”, unary operator “-” private case of weight “-1”, and unary operator “\~” is private case of weight “0”. Sample database Adventure Works has example of weights as unary operators on the Organization dimension. Take a look how nice they look in UI, you don't really even need to browse unary operators binding, because UI is smart enough to automatically show the weights right next to the icon.
 
 [Image: image](http://www.mosha.com/msolap/images/uop_weights.png)
 
@@ -1069,7 +937,7 @@ The way dimension security was implemented in Analysis Services 2000 - was by cr
 
 **Analytical power & MDX.**
 
-There were certain limitations on which MDX functions could be used in expressions for dimension security in Analysis Services 2000. For example, up until SP3 - UDFs weren't allowed, other MDX functions are not allowed even in SP4 - like LookupCube. None of those limitations exists in Analysis Services 2005. Using .NET stored procedures is completely seamless, there is no need to do special tricks to force registration of UDF to be included inside dimension security - all stored procedures which exist on server, database and cube are available. What is even more important, since UDFs in AS2K could only return scalar data types, the user had to produce strings and then invoke StrToSet function in order to convert them into real sets. This approach had performance implication, as well as functionality implication, since the user had to ensure that the string length doesn't exceed the allowed maximum. In AS2005, there is server ADOMD.NET object model available, which can return real MDX sets from stored procedure. Example of such stored procedure can be found [here](http://sqljunkies.com/WebLog/mosha/archive/2005/03/31/9920.aspx).
+There were certain limitations on which MDX functions could be used in expressions for dimension security in Analysis Services 2000. For example, up until SP3 - UDFs weren't allowed, other MDX functions are not allowed even in SP4 - like LookupCube. None of those limitations exists in Analysis Services 2005. Using .NET stored procedures is completely seamless, there is no need to do special tricks to force registration of UDF to be included inside dimension security - all stored procedures which exist on server, database and cube are available. What is even more important, since UDFs in AS2K could only return scalar data types, the user had to produce strings and then invoke StrToSet function in order to convert them into real sets. This approach had performance implication, as well as functionality implication, since the user had to ensure that the string length doesn't exceed the allowed maximum. In AS2005, there is server ADOMD.NET object model available, which can return real MDX sets from stored procedure. Example of such stored procedure can be found [here](#random-sampling-of-mdx-set-using-stored-procedures-with-server-adomdnet).
 
 Additionally, dimension security MDX expressions, are evaluated **after** executing MDX script of the cube - which allows them to refer to the calculated values in the cube, whereas only data at pass 0 was available in AS2K.
 
@@ -1093,9 +961,9 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2005/06/08/migration-whitepap
 
 There is a new whitepaper titled "[Analysis Services 2005 Migration](http://www.proclarity.com/files/whitepapers/AS2005_Migration_ProClarity.pdf)" written by Michael Young for Proclarity. It really consists of three parts. First part is an overview of Analysis Services 2005 features such as attribute hierarchies, related attributes, data source views, measure groups, perspectives etc. While first part doesn't have any information not available from elsewhere, I still recommend to read through it, because it is written well and from perspective of the user who is familiar with AS2K. The second part desctibes the Migration Wizard. It takes you step by step through the wizard and describes the decisions of the wizard and what limitations it has. Unfortunatelly this part contains several technical inaccuracies, which I would like to point out to, and hopefully they will be fixed in the updated version:
 
-1. It states that unary operators are not migrated. This is not correct - unary operators are fully migrated.
+1\. It states that unary operators are not migrated. This is not correct - unary operators are fully migrated.
 
-2. It refers to 3 different settings w.r.t. Custom formulas:
+2\. It refers to 3 different settings w.r.t. Custom formulas:
 
 \* Custom Rollup Formulas - says that these are not migrated
 
@@ -1109,9 +977,9 @@ In reality, there are only 2 settings:
 
 \* Custom Member Formulas - migrated natively as Custom Member Formulas
 
-3. It mentions that roles are migrated per cube, and that the user can refine them further per measure group. This is not correct - security is always defined at the level of the cube, because this is what the end user eventually sees. There is no security per measure group.
+3\. It mentions that roles are migrated per cube, and that the user can refine them further per measure group. This is not correct - security is always defined at the level of the cube, because this is what the end user eventually sees. There is no security per measure group.
 
-4. A little bit puzzling, but at the end, the paper mentions that there is a list of features which Migration Wizard won't implement. However all these features are new to Analysis Services 2005 (semiadditive measures, many-to-many dimensions etc), so of course Migration Wizard won't implement them, because these features are not to be found in AS2K cubes.
+4\. A little bit puzzling, but at the end, the paper mentions that there is a list of features which Migration Wizard won't implement. However all these features are new to Analysis Services 2005 (semiadditive measures, many-to-many dimensions etc), so of course Migration Wizard won't implement them, because these features are not to be found in AS2K cubes.
 
 The last part of the whitepaper discusses Migration vs. Redesign questions. The list of questions is not comprehensive, but provides good start for the discussion.
 
@@ -1323,10 +1191,10 @@ With MDX Scripts and the procedural view of execution, the cube designer doesn't
 
 Same comment as above. In general, CalculationPassValue was most commonly used in two following scenarios:
 
-1) Go to the previous pass, i.e. CalculationPassValue(Measures.CurrentMember, -1, RELATIVE)  
+1\) Go to the previous pass, i.e. CalculationPassValue(Measures.CurrentMember, -1, RELATIVE)  
 There is no need in this because of automatic recursion resolution performed by AS engine. For the practical example of such recursion resolution, see this insigtful [whitepaper](http://www.sqlserveranalysisservices.com/OLAPPapers/Loading%20Aggregate%20Data%20in%20AS2005v2.htm) by Richard Tkachuk.
 
-2) Go to some hardcoded pass, usually to pass 0 where no calculations exist, i.e. CalculationPassValue(Measures.CurrentMember, 0, ABSOLUTE)  
+2\) Go to some hardcoded pass, usually to pass 0 where no calculations exist, i.e. CalculationPassValue(Measures.CurrentMember, 0, ABSOLUTE)  
 This still can be done, but FREEZE statement makes it unnessesary. Also FREEZE statement is more poweful then this.
 
 **LinkMember**
@@ -1478,36 +1346,6 @@ When we use any of these calculated measures in Excel - they work fine. We can t
 | Non-Consumable | 4 |
 | Grand Total | 5 |
 
-Time
-
-Q3
-
-Store
-
-WA
-
-Declining Stores Count
-
-Product Family
-
-Total
-
-Drink
-
-4
-
-Food
-
-5
-
-Non-Consumable
-
-4
-
-Grand Total
-
-5
-
 | Time | Q3 |
 |---|---|
 | Store | CA |
@@ -1519,62 +1357,18 @@ Grand Total
 | Non-Consumable | 2 |
 | Grand Total | 2 |
 
-Time
-
-Q3
-
-Store
-
-CA
-
-Declining Stores Count
-
-Product Family
-
-Total
-
-Drink
-
-2
-
-Food
-
-1
-
-Non-Consumable
-
-2
-
-Grand Total
-
-2
-
 But as soon as we try to analyze WA and CA together - in Analysis Services 2000 we get wrong results - counts are 0 everywhere, no matter what we choose:
 
-```
-Time
-Q3
-
-Store
-(Multiple Items)
-
-Declining Stores Count
-
-Product Family
-Total
-
-Drink
-0
-
-Food
-0
-
-Non-Consumable
-0
-
-Grand Total
-0
-```
+> | Time | Q3 |
+> |---|---|
+> | Store | (Multiple Items) |
+> |  |  |
+> | Declining Stores Count |  |
+> | Product Family | Total |
+> | Drink | 0 |
+> | Food | 0 |
+> | Non-Consumable | 0 |
+> | Grand Total | 0 |
 
 To understand what happens behind the scenes, we need to investigate the MDX query that was generated by Excel when multiselect happens. The MDX query for the last report is following:
 
@@ -1688,26 +1482,21 @@ I..n.[V..;.g<..7.....g.S|..T(YW....4X6bL..]...}...........{.`.1.E.5...(....a....
 
 First few bytes where it says "application/sx+xpress" look meaningful, but everything else appears to be complete garbage. We will come back to the explanation of what the "application/sx+xpress" string means later. For now let's decipher the rest of the message. One hint into what is happening here is if you will try to send exactly same query to exactly same cube - you will see completely different content. This is because what we actually see on the wire - is encrypted content. That's right, by default AS2005 encrypts (and also digitally signs) all the network messages. You may have heard about Trustworthy Computing initiative which swept the entire Microsoft - well this is just one of the hundreds design changes that were made to the product. For encryption and digital signing of network messages AS uses encryption algorithm from the SSPI provider used for network authentication. By default in AS2005 the SSPI package is "Negotiate", which usually resolves itself to either Kerberos or NTLM, depending on how network is set up. In both of these cases encryption is done by symmetric encryption algorithm using the session key which is negotiated during authentication. The performance impact on both server and client CPUs for doing encryption/decryption is small - in my experiments it was below 5%, so it is usually a good choice to continue to have everything encrypted. In some scenarios, however, when response sizes are large and server is very loaded and the network is trusted, it may be beneficial to disable encryption or digital signing or both to improve performance. The level of encryption is controlled by the standard OLEDB property DBPROP_INIT_PROTECTION_LEVEL. Below is the excerpt from OLEDB documentation:
 
-```
-Indicates the level of protection of data sent between client and server. This property applies only to network connections other than RPC connections; these protection levels are similar to those provided by RPC. One of the following:
-
-DB_PROT_LEVEL_NONE — Performs no authentication of data sent to the server.
-DB_PROT_LEVEL_CONNECT — Authenticates only when the client establishes the connection with the server.
-DB_PROT_LEVEL_CALL — Authenticates the source of the data at the beginning of each request from the client to the server.
-DB_PROT_LEVEL_PKT — Authenticates that all data received is from the client.
-DB_PROT_LEVEL_PKT_INTEGRITY — Authenticates that all data received is from the client and that it has not been changed in transit.
-DB_PROT_LEVEL_PKT_PRIVACY — Authenticates that all data received is from the client, that it has not been changed in transit, and protects the privacy of the data by encrypting it.
-```
+> Indicates the level of protection of data sent between client and server. This property applies only to network connections other than RPC connections; these protection levels are similar to those provided by RPC. One of the following:
+>
+> - DB_PROT_LEVEL_NONE — Performs no authentication of data sent to the server.
+> - DB_PROT_LEVEL_CONNECT — Authenticates only when the client establishes the connection with the server.
+> - DB_PROT_LEVEL_CALL — Authenticates the source of the data at the beginning of each request from the client to the server.
+> - DB_PROT_LEVEL_PKT — Authenticates that all data received is from the client.
+> - DB_PROT_LEVEL_PKT_INTEGRITY — Authenticates that all data received is from the client and that it has not been changed in transit.
+> - DB_PROT_LEVEL_PKT_PRIVACY — Authenticates that all data received is from the client, that it has not been changed in transit, and protects the privacy of the data by encrypting it.
 
 In OLEDB connection string as well as in ADOMD.NET this property is mapped to string **"Protection Level"**. Analysis Services supports the following values:
 
 - "none" - however by default server will not accept non-authenticated clients, so specifying this value will fail the connection
-
-  "connect" - only authentication is done, no encryption or digital signatures
-
-  "pkt integrity" - messages are digitally signed but not encrypted
-
-  "pkt privacy" - messages are both digitally signed and encrypted
+- "connect" - only authentication is done, no encryption or digital signatures
+- "pkt integrity" - messages are digitally signed but not encrypted
+- "pkt privacy" - messages are both digitally signed and encrypted
 
 The "call" and "pkt" values are not supported. As we mentioned before, "Protection Level=pkt_privacy" is the default, but now we will disable it by explicitly specifying "Protection Level=connect" in the connection string. Now after executing the very same MDX query, we will get different result.
 
@@ -1761,20 +1550,15 @@ e...3.-P...AP.U..`..F.(tp.?.4..8....R..Ap.Th.D.....8_%........m......5./...C..L.
 Well, the result is different, but it still doesn't look like XMLA message - it still looks mostly like garbage. Only in the first row we see something that remotely resembles the string "1.0 UTF-16 http://schemas.xmlsoap.org", however the further we move through that string, the more distorted it becomes. For example, instead of "http:" it looks like "hTAtp:" and "xmlsoap" part is almost not recognizable. What happens now is that the XMLA message gets compressed before it is sent over the network. The patented compression algorithm that Analysis Services uses is an adaptive one - this is why the beginning of the message still can be read in clear, but quickly the algorithm picks up and the stream becomes very well compressed. Since XMLA responses can be quite big and may contain a lot of strings - compression of the messages should improve performance of the network transmission. This is especially true for the WANs and other low bandwidth networks. However, compression (and decompression) are not for free - they do take CPU time. Analysis Services supports 10 levels of compression which offer tradeoff between size and speed. The compression level can be controlled by means of connection string property **"Compression Level"**. Integer values from 0 to 9 are valid compression levels. The default compression level is 9, and it can be changed at the server by changing the server config property Network\\Responses\\CompressionLevel. Note, that the encryption was done on top of compression and not vice versa. There are good reasons for that. One reason is to do with performance - because encryption tends to add entropy to the data, and data with higher entropy is not compressible as well as data with low entropy. Another reason is to do with security - it is harder for the attacker to try to break encryption when more parts of the encrypted message are not known. With XMLA there is a big percent of the response which can be predicted - all the XMLA standard tags - , , etc. When the data is compressed such attacks are harder to mount. Sometimes it may be useful to turn compression off completely - for example for troubleshooting - this can be achieved by connection string property **"Transport Compression"**. The two valid values are (note that they are case sensitive)
 
 - "None" - for disabling compression
-
-  "Compressed" - for enabling compression
-
-  "Default" - for default behavior (same as "Compressed" in this version)
+- "Compressed" - for enabling compression
+- "Default" - for default behavior (same as "Compressed" in this version)
 
 It is important to note here, that everything that we said about compression, applies by default only to server responses, but doesn't apply to client requests. By default no matter what properties are set - the requests are always uncompressed. The reasoning for such behavior is because of the observation that requests are typically small (just the content of MDX query) and responses are large. But why not to compress the requests anyway - even if they are small - what's the harm in it - you may ask. Here we need to be reminded about Trustworthy Computing again. The server is designed to be robust and withstand hackers attacks to break it. One of the common techniques to achieve this goal is called Reducing Surface Area of Attack. By default server simply doesn't even accept requests which are compressed, therefore if somebody will find security hole in the decompression algorithm - he won't be able to exploit it to attack the server. Of course we hope that no such hole would be ever found, but by disabling decompression code on the server we create additional layer of defense. The assumption that requests are small is usually a correct one, however, there are few scenarios when requests can become quite big. The most important scenarios probably are
 
 - Pipeline processing - when Integration Services pipeline pushes data to Analysis Services either for cube processing or mining model training
-
-  Massive cell writeback - when client application updates a lot of cells and sends them to the server
-
-  Frequent creation of complex UDMs - when XML DDL which defines UDM becomes very big and is sent to the server frequently
-
-  Certain data mining scenarios - again when there is a lot of data to be pushed to the server
+- Massive cell writeback - when client application updates a lot of cells and sends them to the server
+- Frequent creation of complex UDMs - when XML DDL which defines UDM becomes very big and is sent to the server frequently
+- Certain data mining scenarios - again when there is a lot of data to be pushed to the server
 
 If you ever run into this or similar situation, you can always change the default server behavior by changing the following server config property "Network\\Requests\\EnableCompression" from the default value 0 to value 1. Now to continue our investigation of AS protocol let's connect with connection string "Protection Level=connect;Transport Compression=None" and again execute our MDX query. This time the response is notably bigger since no compression was applied to it. Therefore we will only paste here the first few bytes
 
@@ -1834,10 +1618,8 @@ This is even more interesting - note only \< and > are missing, but all the XML 
 As you can see the actual element value has been converted to (rather lenghty) string. However with SX encoding this example would look like just 8 bytes holding the actual binary representation of the value. This goes beyond just saving space - it actually saves CPU time and memory copying - since none of the cell values need to be converted to strings for sending out into request - they are just sent in their native representation. The data type awareness is, in my opinion, the most important characteristics of SX encoding. Of course if the data type of the element is string - then it will be a string. SX encoding only works with Unicode strings, which is natural fit for AS, since it also keeps all of its strings in Unicode. It is possible to control which encoding AS will use by means of connection string property **"Protocol Format"**. It can be one of the following values
 
 - "XML" - UTF-8 encoding is used
-
-  "Binary" - SX encoding is used (the value name is unfortunately confusing)
-
-  "Default" - the default behavior (same as "Binary" in this version)
+- "Binary" - SX encoding is used (the value name is unfortunately confusing)
+- "Default" - the default behavior (same as "Binary" in this version)
 
 The same comment about responses vs. requests which was done in the compression section also applies here. By default server doesn't accept requests in SX encoding - but pretty much in the same cases where you would want to enable compression on requests you would want to enable SX encoding on requests as well. This is done by changing server config property with misleading name Network\\Requests\\EnableBinaryXML from default value 0 to value 1. We can now connect again to the server this time using new connection string "Protection Level=connect;Transport Compression=None;Protocol Format=XML" and send our query. This time the result looks like following (middle section skipped for brevity):
 
@@ -1916,31 +1698,11 @@ This query has granularity of [All Dates] and [All Sellers] - therefore the calc
 |  |  |  |  |
 |  |  |  |  |
 
-Relation Sales
-
-Product
-
-Day
-
-Country
-
-Sales
-
 | Relation Rate |  |  |  |
 |---|---|---|---|
 | Product | Day | Country | Rate |
 |  |  |  |  |
 |  |  |  |  |
-
-Relation Rate
-
-Product
-
-Day
-
-Country
-
-Rate
 
 Here attributes Product, Day and Country form a key in both relations. Therefore, the problem is really reduced to the simple join between the two relations. In SQL it probably could be written as
 
@@ -1968,7 +1730,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2005/12/31/default-members-md
 
 What happens to the cube after the processing is complete but before cube is ready for the querying ? There are actually quite a few steps that should be taken in order to prepare the cube, like create calculated members and named sets, apply security, factor in actions and KPIs etc. In this article we will provide an overview of the most important steps and discuss issues directly following from how these steps are done and how the ordering of these steps is important.
 
-Cube initialization sequence
+**Cube initialization sequence**
 
 At the very high level the following events happen before cube becomes available for querying:
 
@@ -1989,7 +1751,7 @@ At the very high level the following events happen before cube becomes available
 
 We will go now over each and every step and briefly discuss it.
 
-System determined default members are applied
+**System determined default members are applied**
 
 This is kind of bootstrapping process. We really need to set up an execution context before we can go ahead with following steps. Many of the following steps require evaluation of various MDX expressions, and MDX expression always relies on the current coordinates. These coordinates need to be initially set to something. You may ask why not to use directly default members from DDL. The answer is that these could be by themselves MDX expressions, which need to be executed in some context, so we get Catch 22. How does the system determines the "system determined" default members ? Strictly speaking, this could be arbitrary, therefore no application should ever rely on the exact details. But currently the algorithm is following
 
@@ -2053,37 +1815,37 @@ GetDefaultYear()
 
 All these expressions don’t need to get anything from the cube, so they are fine.
 
-User specified default members are applied
+**User specified default members are applied**
 
 Default members evaluated in the previous step are applied to the context. It is important to separate these two steps, although it seems natural to combine them together. However, default members are evaluated in isolation one from another. Therefore, until all the expressions are evaluated, they are not applied.
 
-MDX expressions for dimension security are evaluated.
+**MDX expressions for dimension security are evaluated.**
 
 Dimension security is applied **before** the MDX Script is executed. Therefore all the static expressions inside MDX Script (such as named sets and calculation SCOPE subcubes) will be resolved in the context of dimension security. In dimension security you can use arbitrary MDX expressions for specifying allowed and denied sets. The UI normally generates simple member enumeration sets, but using Advanced tab you can define more complex set expressions. At this point, the system already determined all the roles to which the user belongs (called active roles), and it evaluates all the MDX expressions for all AttributePermission objects at all active roles. These expressions are resolved in the context of the current user, therefore function Username resolves to that user. But not only that, also if you are using stored procedure inside MDX expressions for dimension security, and this stored procedure has ImpersonationLevel=ImpersonateCurrentUser, then it will work as well. Both of these things are the foundation for the dynamic dimension security techniques. More information about it can be found at http://www.mosha.com/msolap/security.htm.
 
-MDX expressions for dimension security default members are evaluated
+**MDX expressions for dimension security default members are evaluated**
 
 Dimension security can specify its own default members. This feature is more about personalization then about security (as we will quickly see in the next paragraph).
 
 Note, that while the MDX expressions for dimension security were evaluated at the previous step, the dimension security itself wasn’t applied yet. Therefore expressions for dimension security default members are still evaluated in the unsecured context.
 
-Dimension security is applied to all attributes
+**Dimension security is applied to all attributes**
 
 Now it is time to apply dimension security to all attributes. This means that the evaluated allowed and denied sets in every attribute and every active role are applied to form virtual bitmask over the attribute members. It is bitmask in a sense that it is a data structure which tells for every attribute member whether it is secured or not. It is virtual, because the physical implementation is not necessarily a bitmap, many times it is more sophisticated data structure, however, it is guaranteed to never require more memory then single bit per attribute member. Usually it requires much less memory then that. Merging of active roles is simply a virtual OR operation between these virtual bitmaps, and it is very efficient. Merging security implied default members is different, because at the end there could be only one default member, therefore if there is a conflict between the roles in this respect, one of them overwrites the others. It is not possible to control which default member will win. Process of merging active roles has other interesting rules about how visual totals settings are merged etc.
 
-Default members are adjusted
+**Default members are adjusted**
 
 It is possible to set definitions in such a way that DDL defined default member or even dimension security defined default member ends up to be secured one. Obviously this would be a security hole, therefore after dimension security is applied, AS goes over all the default members and makes sure that they are all allowed. If previously defined default member is not allowed, it is changed using similar rules as in system determined default members.
 
-Dimension security visual totals are applied
+**Dimension security visual totals are applied**
 
 Dimension security visual totals now are applied to the current context, therefore all the calculations which will be done from that point on will be done with visual totals on the attributes defined in dimension security
 
-MDX Script is executed
+**MDX Script is executed**
 
 This is obviously most important step, where all the calculations are created etc. Since discussion about MDX Scripts can easily occupy few more blog articles, or even a book, we shall not say anything more here.
 
-KPI driven calculated measures are created
+**KPI driven calculated measures are created**
 
 KPIs are one of the most publicized features in AS2005, and they are very user appealing. Yet, their implementation is very simple and straightforward. When the user defines KPI object properties such as KPI value, KPI goal, KPI trend etc, the user can specify the MDX expressions for these. What happens behind the scenes is that AS creates hidden calculated measures for each one of these properties and assign the MDX expression specified in the property to the calculated measure. Later, when user queries KPIs, the KPI browser generates queries using MDX functions KPIValue, KPIGoal, KPITrend etc, which return these hidden calculated measures. Now, we are at the step when these hidden calculated measures are created. As you noticed, this step happens after MDX Script was executed. One interesting consequence of it is that the calculated measures created at this step will be executed **after** all other calculations in the MDX Script. (Or to put it in AS2000 terms, they will have higher solve order and/or pass). Is it a problem ? It could be. Let’s suppose that our MDX Script looks like following:
 
@@ -2108,15 +1870,15 @@ CREATE Account.Variance = (Account.Budget – Account.Actual)/Account.Actual;
 
 And define the expression for the KPI Profit value simply as [Measures].[Profit] (there is no problem with KPIs having same names as calculated members – they belong to different namespaces). Since calculated measure Profit was defined in the MDX Script before the calculation for Variance, it will also be executed before, and therefore the results will start to make sense.
 
-Actions are added
+**Actions are added**
 
 Actions are really noop as far as calculations or current context are concerned. All the MDX expressions used in actions are evaluated dynamically upon invocation of MDSCHEMA_ACTIONS schema rowset.
 
-Cell security is applied
+**Cell security is applied**
 
 Unlike dimension security, cell security is applied **after** the MDX Script was executed. Therefore all the static calculations (such as named sets and calculation SCOPE subcubes) were resolved without taking cell security into account. Of course, all the dynamic expressions (i.e. everything at the right hand side of the assignment operator – expressions of calculated members, custom member formulas etc) will be executed using cell security. Cell security is applied by applying virtual OR operator on top of cell security boolean expressions in all active roles.
 
-Perspective measures restrictions are applying
+**Perspective measures restrictions are applying**
 
 We are close to the end now. The last piece deals with perspectives. Perspectives are really almost the same as the cube. It is mostly about hiding some objects, i.e. MDSCHEMA_DIMENSIONS, MDSCHEMA_HIERARCHIES, MDSCHEMA_MEASURES, MDSCHEMA_SETS etc return less rows. But the MDX is not affected by these changes (almost!). However, there is one important difference, and it deals with how measures (but not calculated members !!!) are hidden. When MEASURES.MEMBERS is used as axis expression, then only the measures and calculated measures included in the perspective are included in the set. But if same is used deeper inside expression for calculation, for example defining calculated member which does MEASURES.MEMBERS.COUNT, then the number which will be returned will count all the measures, including the hidden ones. Such behavior should sound familiar to the people who worked with MDX subselects and CREATE SUBCUBE. And indeed, the way perspective restrictions on measures are implemented is doing internal
 
@@ -2127,7 +1889,7 @@ CREATE SUBCUBE PerspectiveName FROM
 
 This is pseudocode, because in AS2005 CREATE SUBCUBE cannot change the name of the cube on which it operates, but perspectives obviously have different name from the cube
 
-Default measure is adjusted to the perspective
+**Default measure is adjusted to the perspective**
 
 Perspectives, of course, can overwrite default measures, since they may exclude the cube default measure. And even if default measure for perspective is not explicitly specified, it still may change. Just like with any other subselect and CREATE SUBCUBE statement, after it is done, the default members are adjusted to fit into the space defined by the subcube. Since for perspectives the subcube restriction is on measures only, the default measure is adjusted.
 
@@ -2258,11 +2020,11 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2006/03/08/local-cubes-passwo
 
 Analysis Services security model was already considered as best among OLAP servers by [OLAP Report](http://www.olapreport.com). Analysis Services 2005 introduced even more security features. But usually we talk about server specific security features, such as fine grain administration permissions, transposrt encryption, stored procedures sandboxes and impersonation modes, default Negotiate SSPI for authentication etc. However, none of these features really apply to the local cubes. Indeed, while it is possible to create local cube with roles and dimension and cell permissions in it - they don't mean anything, because anybody who has access to the local cube is in reality administrator, since he has physical access to all the data. So the only method of protection for local cube files - is the ability to protect the entire file with password - the method successfully employed by Office for many years. This has been long standing feature request by users since OLAP Services 7.0 introduces local cubes, and Analysis Services 2005 supports it. The way this feature is implemented, is, of course, through the connection string property ! However, for the reasons that I don't want to get into right now, the standard OLEDB property "Password" is not used for that purpose (it is used for transport authentication, either HTTP Basic or TCP/IP Integrated), but a new connection string property "Encryption Password".should be used instead.Whenever this property is used on the connection to the local cube, it is encrypted and decrypted using the symmetric key derived from the password. The exact steps are outlined below
 
-1. The local cube must be created with password to begin with. It is not possible to password protect/encrypt existing local cube. It is not possible to change the password on the encrypted file either. The easiest way to create password protected local cube file is to simply open ADOMD.NET or OLEDB connection to the new local cube file with the connection string as "Data Source=c:\\temp\\SalesEncrypted.cub;Encryption Password=abrakadabra"
+1\. The local cube must be created with password to begin with. It is not possible to password protect/encrypt existing local cube. It is not possible to change the password on the encrypted file either. The easiest way to create password protected local cube file is to simply open ADOMD.NET or OLEDB connection to the new local cube file with the connection string as "Data Source=c:\\temp\\SalesEncrypted.cub;Encryption Password=abrakadabra"
 
-2. The old BNF based synatx of "CREATE GLOBAL CUBE" doesn't support parameter for the password, therefore password protected local cubes must be populated using XML based DDL. This is good idea anyway, since the same XML can be used for both server and local cube files, and it exposes much more features then CREATE GLOBAL CUBE does. Typically the user will send statement to create the UDM inside local cube file, and then statement to process it. The exact XML for is easiest to get from SQL Server Management studio by scripting existing cube as "CREATE..." into new XMLA query window.
+2\. The old BNF based synatx of "CREATE GLOBAL CUBE" doesn't support parameter for the password, therefore password protected local cubes must be populated using XML based DDL. This is good idea anyway, since the same XML can be used for both server and local cube files, and it exposes much more features then CREATE GLOBAL CUBE does. Typically the user will send statement to create the UDM inside local cube file, and then statement to process it. The exact XML for is easiest to get from SQL Server Management studio by scripting existing cube as "CREATE..." into new XMLA query window.
 
-3. Every time the user wants to open the password protected local cube file, he must add "Encryption Password=abrakadabra" to the connection string. While most of the client tools allow to modify connection string - this method is not very user friendly. And for tools such as Excel, it is not really possible to specify additional connection string parameters on connect. Needless to say, that storing connection string with password in it inside connection file such as .odc or .oqy is not secure at all. I hope, however, that the client tools vendors will take a lead and change their UI for connecting to the cube to allow users to specify encryption password. I know that all the leading ISVs are reading my blog - so you can consider it as call to action :)
+3\. Every time the user wants to open the password protected local cube file, he must add "Encryption Password=abrakadabra" to the connection string. While most of the client tools allow to modify connection string - this method is not very user friendly. And for tools such as Excel, it is not really possible to specify additional connection string parameters on connect. Needless to say, that storing connection string with password in it inside connection file such as .odc or .oqy is not secure at all. I hope, however, that the client tools vendors will take a lead and change their UI for connecting to the cube to allow users to specify encryption password. I know that all the leading ISVs are reading my blog - so you can consider it as call to action :)
 
 ---
 
@@ -2293,7 +2055,7 @@ SELECT
 FROM [Adventure Works]
 ```
 
-It takes about 1 minute and 20 seconds on my machine to finish this query, which is way too long. Let’s try to analyze the complexity of the involved computations. We will denote the cardinality of Employee attribute as _n_. Since we do ordering over all employees, it will take _O(n\*log(n))_ and since we are doing it for every single employee, the resulting complexity will be _O(n2\*log(n))_. So let’s try to improve on it. It seems first, that the root of the inefficiency is in the fact that we are doing full sorting, when we only need to find a position of one tuple (employee) in the would be ordered set. Of course, it is possible to implement this operation linearly – by simply scanning the set, and counting the number of elements that were smaller then ours. This looks like a perfect job for the stored procedure. I have already written how MDX can be extended with stored procedures using Server ADOMD.NET when I discussed stored procedures returning sets [here](#random-sampling-of-mdx-set-using-stored-procedures-with-server-adomdnet), so now we have even more practical example – use stored procedure for calculated members.
+It takes about 1 minute and 20 seconds on my machine to finish this query, which is way too long. Let’s try to analyze the complexity of the involved computations. We will denote the cardinality of Employee attribute as _n_. Since we do ordering over all employees, it will take _O(n\*log(n))_ and since we are doing it for every single employee, the resulting complexity will be _O(n<sup>2</sup>\*log(n))_. So let’s try to improve on it. It seems first, that the root of the inefficiency is in the fact that we are doing full sorting, when we only need to find a position of one tuple (employee) in the would be ordered set. Of course, it is possible to implement this operation linearly – by simply scanning the set, and counting the number of elements that were smaller then ours. This looks like a perfect job for the stored procedure. I have already written how MDX can be extended with stored procedures using Server ADOMD.NET when I discussed stored procedures returning sets [here](#random-sampling-of-mdx-set-using-stored-procedures-with-server-adomdnet), so now we have even more practical example – use stored procedure for calculated members.
 
 Below is the sample implementation of the above mentioned algorithm
 
@@ -2342,7 +2104,7 @@ SELECT [Measures].[Employee Rank] ON 0
 FROM [Adventure Works]
 ```
 
-This query now returns in about 6 seconds, which is still faster then before. Let’s do complexity analysis again. For every employee we scan all the employees, so we get _O(n2)_ which is better then previous result of _O(n2\*log(n))_. There are few things to notice here:
+This query now returns in about 6 seconds, which is still faster then before. Let’s do complexity analysis again. For every employee we scan all the employees, so we get _O(n<sup>2</sup>)_ which is better then previous result of _O(n<sup>2</sup>\*log(n))_. There are few things to notice here:
 
 - First, the expression of Rank was -[Measures].[Reseller Sales Amount]. The reason we needed to prefix the Reseller Sales Amount measure with unary minus, was because we wanted ranking in descending order, i.e. from higher to lower, and since we were counting the tuples which had smaller value – this would produce ranking in ascending order, therefore we had to flip the expression. Those who read my whitepaper about AS caching, might remember, that since AS doesn’t cache subexpressions, but only full coordinates, using such subexpression in Rank might hurt performance, but actually here it doesn’t, because unary minus is such a trivial operation.
 - Second, perhaps more importantly, our last two queries produced different results from the first query on employees which had exactly same Sales. This is most evident on employees who sold nothing, so their Reseller Sales Amount was NULL. In Rank(Order()) case, such employees were ranked according to their position in the attribute hierarchy, since Order in MDX is deterministic function, and it preserves the original set order when keys are equal. However, Rank with expression, simply counts number of tuples with lesser value, therefore employees with equal values get equal rank. In reality, it usually doesn’t matter which way to go, and it is possible to develop another stored procedure which will take two expressions instead of one, and the second expression will be used when values of first expression are equal.
@@ -2423,11 +2185,11 @@ Other considerations
 
 There are also several related issues such as
 
-- Parent Child Hierarchies
+\- Parent Child Hierarchies
 
-- Difference between Data Members and Leaf members
+\- Difference between Data Members and Leaf members
 
-- Placeholder Members
+\- Placeholder Members
 
 However, we will not discuss them here, perhaps in another article.
 
@@ -2572,7 +2334,7 @@ FROM [Adventure Works]
 
 As simple as that !
 
-P.S. I am writing and publishing this blog post using [Windows Live Writer](http://ideas.live.com/programpage.aspx?versionid=4372c8c2-b76f-4d44-aea1-9835b61d8dc1). So far it seems like an awesome tool for writing blog entries (with its support for offline mode and very clean HTML generated), let's see how well will it interop with sqljunkies's CommunityServer...
+P.S. I am writing and publishing this blog post using[Windows Live Writer](http://ideas.live.com/programpage.aspx?versionid=4372c8c2-b76f-4d44-aea1-9835b61d8dc1). So far it seems like an awesome tool for writing blog entries (with its support for offline mode and very clean HTML generated), let's see how well will it interop with sqljunkies's CommunityServer...
 
 ---
 
@@ -2594,7 +2356,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2006/10/09/mdx-nonempty-exist
 
 When NonEmptyCrossJoin was introduced in AS2000 it made a lot of people happy. Indeed, this function seemed to be almost magic. It worked wicked fast and seemed to solve all the performance problems with. While the original intention was to be used in MDX SELECT queries generated by (now discontinued) [English Query](http://msdn.microsoft.com/library/default.asp?url=/library/en-us/eqbol/eqwelcme_4ilq.asp), the function was finding its way as an optimization technique into many scenarios. Here are two typical optimization tips for AS2000
 
-1. Calculation of last non empty date. Instead of
+1\. Calculation of last non empty date. Instead of
 
 ```
 Tail(FILTER(Date.MEMBERS, NOT IsEmpty(Date.CurrentMember)), 1).Item(0).Item(0)
@@ -2604,7 +2366,7 @@ in AS2000 we recommended to use
 
 Tail(NonEmptyCrossJoin(Date.MEMBERS), 1).Item(0).Item(0)
 
-2. Custom aggregation. Instead of
+2\. Custom aggregation. Instead of
 
 ```
 SUM(CrossJoin(Descendants(Product.CurrentMember, Product.[Product Name]), Descendants(Customer.CurrentMember, Customer.[Customer Name]))))
@@ -2643,7 +2405,7 @@ NonEmptyCrossJoin(set) is really equivalent to Filter(Distinct(StripCalculatedMe
 
 So we had to deal with a lot of cases where people would get incorrect results with NonEmptyCrossJoin, but they wouldn't want to use correct MDX, because it would have worse performance. So in AS2005 we went through NECJ usage patterns, and tried to fix them one by one.
 
-1. Use inside calculations as optimization through set reduction
+1\. Use inside calculations as optimization through set reduction
 
 The second example at the beginning of this article is representative for this category. We have put logic inside the MDX query optimizer to recognize the cases when the empty cells can be eliminated from the set automatically. So instead of using AS2000 style of formula
 
@@ -2659,9 +2421,9 @@ SUM(Descendants(Product.CurrentMember, Product.[Product Name]) * Descendants(Cus
 
 (It is somewhat ironic, but the former method, i.e. with NECJ, will in fact work much **slower** in AS2005 if there is more then single cell is requested by the query. The reason is that instead of calling NonEmptyCrossJoin on each and every cell, AS2005 performs so called bulk evaluation over the entire space only once. The bulk evaluation can be done by query optimizer only on certain forms of MDX expressions, and use of NECJ ruins it. Bulk evaluation has multiple other benefits, for example, it realizes that the order of cells for Sum is not important, so it uses Unorder() internally etc. I believe Irina has some explanations about bulk evaluation in chapter 13 of her [book](http://www.amazon.com/Microsoft-Server-2005-Analysis-Services/dp/0672327821)).
 
-Of course, there are even more efficient ways in AS2005 to perform such summation (I have written about them in this [blog post](http://www.sqljunkies.com/WebLog/mosha/archive/2005/02/13/7784.aspx)), but the example is still good.
+Of course, there are even more efficient ways in AS2005 to perform such summation (I have written about them in this [blog post](#performance-of-aggregating-data-from-lower-levels-in-mdx)), but the example is still good.
 
-2. For computing sets, either on the query axes or inside calculations
+2\. For computing sets, either on the query axes or inside calculations
 
 The first example at the beginning of the article is representative of this category. If we need to get the set of non empty tuples for the logic of calculation (i.e. to get Last or First Non Empty child). This is the classic scenario where we need to use
 
@@ -2690,7 +2452,7 @@ CREATE SET NonEmptyAxis1 AS NonEmpty(Axis1, NonEmptyAxis0)
 
 It seems that since we already reduced Axis0, then using the smaller set as a filter would improve performance. In practice it usually hurts performance significantly. (The reasons lie in the heuristics that NonEmpty uses to get the space coverage and the way bulk evaluation works - both subjects outside of the scope of this article.)
 
-3. For directly accessing fact table
+3\. For directly accessing fact table
 
 Finally there are some scenarios where it is desired to bypass all the calculations and work with measure group data in fact table rather then with cube data. Those are not typical OLAP scenarios, where cube is considered as a whole unit, and measure groups are usually hidden from the user. However, in more reporting style scenarios, user is exposed to multiple measure groups as part of data model. For example, Report Builder uses such paradigm. In Report Builder the cube looks like relational schema with dimensions and measure groups showing as tables. In order to access the fact tables of measure groups efficiently, the task that NonEmptyCrossJoin was originally built for, AS2005 offers variation over Exists function. Normally Exists is used to access dimension tables (although it also supports arbitrary complex joins over dimension tables). But if Exists is used with third parameter, which is measure group name, it goes against fact table instead. To that degree, it could be formally defined that
 
@@ -2700,7 +2462,7 @@ where "measuregroupname" is the name of the measure group to which the current m
 
 The subject of NonEmpty and Exists algorithms is very important, but also not easy to explain in a short blog entry. There are several techniques how to optimize both, especially in the presence of non-trivial calculations. Perhaps we would cover it in more detail one day.
 
-### See Also
+#### See Also
 
 Dave Wickert wrote two good blog entries explaining similar subjects.
 
@@ -2726,7 +2488,7 @@ In the OLAP system, the primary object for storing data is the cube. MDX as a la
 
 There is an old argument in the OLAP world - whether dimension members (more precisely attribute members) represent metadata or data. From one hand attribute members are really just coordinates in the multidimensional space to navigate to cells which contain the data. And without doubt, members of the Measures dimension are considered to be metadata by everybody. Some OLAP products treat all dimension members as metadata, for example in older versions of Essbase, the cube designer was expected to enter all dimension members by hand in the outline editor (I don't know whether it is true with the Essbase 7 'Ukraine'). If the designer wanted to automatically load prepared list of members from flat file, it had to be done with additional HIS tool, so clearly this scenario was treated as not mainline. Probably this approach works fine with small models typical for financial and planning cubes. But in sales and marketing applications, the cardinality of dimension can easily reach hundreds of thousands up to tens of millions members. This is why Analysis Services treats attribute members as data, which is loaded from the database. Only instead of fact table, dimension members are loaded from dimension table (of course, degenerate dimensions are loaded from fact table as well). Therefore, most of the methods for accessing dimension members are very similar to the accessing cube data, i.e. through MDX.
 
-### MDSCHEMA_MEMBERS schema rowset
+#### MDSCHEMA_MEMBERS schema rowset
 
 Using schema rowsets to retrieve members pays tribute to the school of thought that dimension members are metadata, since schema rowsets are traditional way (both in SQL and in OLAP) to access metadata. Certainly, XMLA spec clearly thinks so, as it only has two methods - Discover for metadata and Execute for data. While AS offers [MDSHEMA_MEMBERS schema rowset](http://msdn2.microsoft.com/en-us/library/ms126046.aspx), I cannot think of a good reason why would application choose to use it for getting information about the members rather then inertia and, perhaps, some convenience. This method suffers from the following drawbacks:
 
@@ -2736,7 +2498,7 @@ Using schema rowsets to retrieve members pays tribute to the school of thought t
 - Limited ability for engine to optimize. Since this is not MDX query, the MDX query optimizer cannot be fully applied (although internally code for MDSCHEMA_MEMBERS tried to hook up into lower level constructs that query optimizer operates with).
 - More complicated programming model. This is a subjective one, but personally I would rather deal with single way of accessing all the data then different ways for dimensions and for cubes
 
-### MDX to dimension cube
+#### MDX to dimension cube
 
 Promoting the line of thought that dimension members are data, Analysis Services 2005 automatically exposes every database dimension as **dimension cube**. Such cubes can be detected in [MDSCHEMA_CUBES](http://msdn2.microsoft.com/en-us/library/ms126271.aspx) when the CUBE_SOURCE restriction is set to 2 (DIMENSION) - the default value is 1 (CUBE). The names of the cubes are the names of dimensions prefixed with the $ sign. I.e. for dimension Product there is $Product cube, for Customer there is $Customer cube etc. Dimension cube contains two cube dimensions - the database dimension it was built from and the Measures dimension. There is a single measure with the name of the dimension - but this measure has always value NULL. The only reason this measure is there, is because AS doesn't support cubes without measures, so it creates a fake one, but it doesn't affect performance in any way. Now, since dimension cube is a cube, it can be queried with full power of MDX. Few examples:
 
@@ -2814,7 +2576,7 @@ So querying the dimension cube through MDX seems to be ideal solution, but it ha
 - Querying dimension cubes doesn't allow to join multiple dimensions, since dimension cube contains a single database dimension
 - The predefined named sets are not available in the dimension cube, since they are defined inside MDX Scripts of the real cubes
 
-### Querying cube dimension
+#### Querying cube dimension
 
 Techniques for querying the dimension inside context of the cube seem to be very similar to the techniques for querying inside the dimension cube. However, there is an important difference. The straightforward MDX statement like
 
@@ -2845,7 +2607,7 @@ FROM [Adventure Works]
 
 In fact, inspection of queries sent from ADOMD.NET object model on certain member operations reveal that it uses this very method.
 
-### Search in the dimension
+#### Search in the dimension
 
 We briefly touched on the access methods for dimension members, but the really interesting discussion is how to form MDX queries to perform sophisticated searches inside attribute members, and do it in the most optimal way. This is a big subject, and I will cover it in the next chapter.
 
@@ -2895,11 +2657,11 @@ CREATE [Time Calculations].[Prior Year] =
   END
 ```
 
-Now let's analyze the idea behind this approach. It tries to check whether user browsed by [Fiscal Hierarchy] or by [Calendar Hierarchy]. This is done by looking at whether the current level in [Fiscal Hierarchy] is [All]. This is done through checks on the level ordinals (see my blog about [Comparing Levels in MDX](http://www.sqljunkies.com/WebLog/mosha/archive/2004/11/09/5033.aspx) for more details). This approach works in this scenario, but it has some problems:
+Now let's analyze the idea behind this approach. It tries to check whether user browsed by [Fiscal Hierarchy] or by [Calendar Hierarchy]. This is done by looking at whether the current level in [Fiscal Hierarchy] is [All]. This is done through checks on the level ordinals (see my blog about [Comparing Levels in MDX](#comparing-levels-in-mdx-and-condition-vs-scope-in-cell-calculations) for more details). This approach works in this scenario, but it has some problems:
 
 - It relies on the hierarchies being disjoint. If Time dimension has hierarchies which share some attributes, then it might not be possible to say by which hierarchy user browsed by checking the current level
 - It decides which formula to apply based on the hierarchy checks, which is **always** a bad idea in UDM - instead the coordinate checks should be done by attributes
-- It uses expensive runtime-dynamic CASE operator for checks instead of static SCOPE'ing which causes serious performance problems (see the last paragraph [here](http://www.sqljunkies.com/WebLog/mosha/archive/2004/11/09/5033.aspx))
+- It uses expensive runtime-dynamic CASE operator for checks instead of static SCOPE'ing which causes serious performance problems (see the last paragraph [here](#comparing-levels-in-mdx-and-condition-vs-scope-in-cell-calculations))
 - Assuming that Calendar and Fiscal hierarchies share some attributes - which is almost always a case, for example, in AdventureWorks they share month and date attributes - the formula returns wrong results for the beginning of the year for one of them. The reason is, that if Time dimension starts, say from July 2001 (like in AdventureWorks), then the wrong results will happen for first six month of 2002 in Calendar hierarchy, since there is no 'parallel' month to January 2002 through June 2002. And if Time dimension starts from January - then same problem will happen in the Fiscal hierarchy.
 
 [Image: image](http://www.mosha.com/msolap/images/YQMWD.png)
@@ -3229,11 +2991,11 @@ Non_Empty_Behavior = { [Measures].[Amount] }
 
 Before we can proceed, we will have to fix few minor things about this expression
 
-1. We will replace "Not Budgeted" with NULL. Assigning strings to the values is usually not a good idea, both from performance and correctness point of view. The correctness piece is basically because if we will ever build calculation which relies explicitly or implicitly on [Budget Variance] - the chances are it won't work well when it will get fed strings. If it is desired to show string "Not Budgeted" to users, it can be relegated to FORMAT_STRING property instead.
+1\. We will replace "Not Budgeted" with NULL. Assigning strings to the values is usually not a good idea, both from performance and correctness point of view. The correctness piece is basically because if we will ever build calculation which relies explicitly or implicitly on [Budget Variance] - the chances are it won't work well when it will get fed strings. If it is desired to show string "Not Budgeted" to users, it can be relegated to FORMAT_STRING property instead.
 
-2. The checks on [Account Type] attribute rely on the attribute overwrite rules to decode Account Type when current coordinate is set to Account. Unfortunately, this decoding doesn't happen in parent-child dimensions between the key or parent and other attributes. Therefore the check for Account Type will not work correctly. We will have to replace it to the explicit checks on .Properties("Account Type"). This is not an ideal scenario (just think what would happen if Accounts didn't have grain, but Account Type did), but unfortunately this is the only way to overcome the above mentioned limitation of parent-child
+2\. The checks on [Account Type] attribute rely on the attribute overwrite rules to decode Account Type when current coordinate is set to Account. Unfortunately, this decoding doesn't happen in parent-child dimensions between the key or parent and other attributes. Therefore the check for Account Type will not work correctly. We will have to replace it to the explicit checks on .Properties("Account Type"). This is not an ideal scenario (just think what would happen if Accounts didn't have grain, but Account Type did), but unfortunately this is the only way to overcome the above mentioned limitation of parent-child
 
-3. Finally, Non_Empty_Behavior is defined completely wrong, since, obviously, [Budget Variance] does not behave equivalent to Measures.Amount with respect to NULLs. Luckily, since it was enclosed in { }'s, AS will ignore it (at least until SP2 is out) on everything but calculated measures - and this is not a calculated measure. So no harm is done, but since it is defined incorrectly, we will remove it.
+3\. Finally, Non_Empty_Behavior is defined completely wrong, since, obviously, [Budget Variance] does not behave equivalent to Measures.Amount with respect to NULLs. Luckily, since it was enclosed in { }'s, AS will ignore it (at least until SP2 is out) on everything but calculated measures - and this is not a calculated measure. So no harm is done, but since it is defined incorrectly, we will remove it.
 
 After these changes, the modified version will look like following:
 
@@ -3555,9 +3317,9 @@ Now that we know what natural hierarchies are, how can we make user-defined hier
 
 Now, to the most important question of all - why natural hierarchies are so important. Why SP2 bothered to introduce a special warning if user-defined hierarchy turned out unnatural. Well, there is plenty of materials published on importance of attribute relationships. It simply cannot be underestimated both from the performance point of view and , in the presence of calculations, from correctness point of view. I will add two more reasons which are often missed, but which are more closely related specifically to natural hierarchies and less to the general subject of attribute relationships:
 
-1. Due to the fact that natural hierarchies always maintain one-to-many relationship between levels, they can be used internally for decoding of attribute values. Therefore, natural hierarchies are always processed into _materialized hierarchies_ in AS2005. I.e. the entire hierarchy is computed and optimized for querying. On the other hand, unnatural hierarchies are kept as _non-materialized_, which means that any query to unnatural hierarchy will involve SE query (it can be spotted in Profiler as Dimension Query Subcube event) which is much more costly then going to the prebuilt data structures of materialized natural hierarchies.
+1\. Due to the fact that natural hierarchies always maintain one-to-many relationship between levels, they can be used internally for decoding of attribute values. Therefore, natural hierarchies are always processed into _materialized hierarchies_ in AS2005. I.e. the entire hierarchy is computed and optimized for querying. On the other hand, unnatural hierarchies are kept as _non-materialized_, which means that any query to unnatural hierarchy will involve SE query (it can be spotted in Profiler as Dimension Query Subcube event) which is much more costly then going to the prebuilt data structures of materialized natural hierarchies.
 
-2. Unnatural hierarchies tend to produce infamous _arbitrary shape subcubes._ The problem with arbitrary shapes is that they cannot be used in all contexts (for example SCOPE's cannot deal with them and raise an error), and in the contexts where they are accepted, there is a huge performance penalty associated with dealing with arbitrary shapes. Other then the fact that the code which deals with arbitrary shape subcubes is much more complex (and therefore slower), there are more significant ramifications of them:
+2\. Unnatural hierarchies tend to produce infamous _arbitrary shape subcubes._ The problem with arbitrary shapes is that they cannot be used in all contexts (for example SCOPE's cannot deal with them and raise an error), and in the contexts where they are accepted, there is a huge performance penalty associated with dealing with arbitrary shapes. Other then the fact that the code which deals with arbitrary shape subcubes is much more complex (and therefore slower), there are more significant ramifications of them:
 
 - Bitmap indexes cannot be utilized as efficiently as with normally shaped subcubes
 - Most of the caching subsystem have difficulties finding arbitrary shaped subcubes in the cache. This point actually leads us to another improvement in SP2 which probably needs a little bit more explanation. The document says "_MDX query performance has been improved with respect to ..., arbitrary shapes, ..._". This refers to the fact, that the caching subsystem has been improved to detect the arbitrary shaped caches within the execution context of single MDX query - something that wasn't possible before SP2. However, such arbitrary shaped caches still cannot be easily detected and therefore reused between the queries.
@@ -3781,10 +3543,8 @@ In order to do this we need to know two things:
 This is a little tricky. Sure everybody knows that since OLAP Services 7.0 it was possible to use Log function inside MDX. In AS2005 it actually needs to be escaped and written as [Log], since the Log became a keyword in the parser. But it's just a little syntax thing, the real issue is that there are actually two different Log functions, and while they share the same name - they do different things ! Let's explain what's going on. Log is not a built-in MDX function. It is taken from either VBA or Excel. And both VBA and Excel export Log function. To disambiguate, we can use VBA![Log] and Excel![Log] respectively. The issue is that VBA![Log] function computes natural logarithm, i.e. base _e_. And Excel![Log] function computes decimal logarithm, i.e. base 10. We will use decimal logarithm alias from Excel - Log10 for three reasons
 
 - It is easier to write 10^x than _e_^x in MDX, since instead of _e_ we would need to use approximation such as 2.718281828...
-
-  The name Log10 disambiguates which base of logarithm we are using
-
-  There is no need to write [Log10], since Log10 is not a keyword :)
+- The name Log10 disambiguates which base of logarithm we are using
+- There is no need to write [Log10], since Log10 is not a keyword :)
 
 **How to compute power in MDX**
 
@@ -4079,7 +3839,7 @@ In conclusion, my advice is to try to avoid IIF whenever possible, and if it is 
 _Published 2007-03-06 19:58 · Tags: performance, mdx_  
 _Original: <http://sqlblog.com/blogs/mosha/archive/2007/03/06/averages-ratios-division-by-zero-and-non-empty-behavior.aspx> ([archived](https://web.archive.org/web/2010/http://sqlblog.com/blogs/mosha/archive/2007/03/06/averages-ratios-division-by-zero-and-non-empty-behavior.aspx))_
 
-How to get averages and other ratio based MDX calculations demonstrate great performance ? I thought I covered this subject in great depth before, but I probably wasn't concise enough. Last week I was asked to help with performance to very big and important customer (who shall remain unnamed). When I arrived on site, I found the project staff to be very knowledgeable about Analysis Services and MDX. The model was designed following all the best practices, they have studied the [Performance Guide](http://download.microsoft.com/download/8/5/e/85eea4fa-b3bb-4426-97d0-7f7151b2011c/SSAS2005PerfGuide.doc) and implemented all the relevant changes. Yet they couldn't get a very simple MDX calculation of average to perform well in medium size Excel reports. They also studied all of my earlier blog on this subject ("[How to check if cell is empty](http://www.sqljunkies.com/WebLog/mosha/archive/2005/06/30/mdx_is_empty.aspx)", "[Budget Variance and NEB](http://www.sqljunkies.com/WebLog/mosha/archive/2006/11/05/non_empty_behavior.aspx)" and "[Performance of IIF](#performance-of-iif-function-in-mdx)" blogs), yet it wasn't working for them. We have found a solution which satisfied both the business needs and delivered great performance, so I thought I should share it, since it is such a common scenario.
+How to get averages and other ratio based MDX calculations demonstrate great performance ? I thought I covered this subject in great depth before, but I probably wasn't concise enough. Last week I was asked to help with performance to very big and important customer (who shall remain unnamed). When I arrived on site, I found the project staff to be very knowledgeable about Analysis Services and MDX. The model was designed following all the best practices, they have studied the [Performance Guide](http://download.microsoft.com/download/8/5/e/85eea4fa-b3bb-4426-97d0-7f7151b2011c/SSAS2005PerfGuide.doc) and implemented all the relevant changes. Yet they couldn't get a very simple MDX calculation of average to perform well in medium size Excel reports. They also studied all of my earlier blog on this subject ("[How to check if cell is empty](#how-to-check-if-cell-is-empty-in-mdx)", "[Budget Variance and NEB](#budget-variance---a-study-of-mdx-optimizations-evaluation-modes-and-non_empty_behavior)" and "[Performance of IIF](#performance-of-iif-function-in-mdx)" blogs), yet it wasn't working for them. We have found a solution which satisfied both the business needs and delivered great performance, so I thought I should share it, since it is such a common scenario.
 
 The problem applies to pretty much any kind of ratio, but we will pick the example of average to make it more specific. Let's suppose, that we keep in the data warehouse two measures about the product sales - SalesAmount and SalesCount. Now we want to compute the SalesAverage, so the most straightforward way to do it in MDX Script would be:
 
@@ -4111,11 +3871,11 @@ This trick guarantees, that when SalesCount is equal to 0 (but not NULL), the ra
 
 Given that requirement, I proposed another solution.
 
-1. Go to DSV, and insert the named calculation which converted 0's in the fact table for SalesCount column to NULL
+1\. Go to DSV, and insert the named calculation which converted 0's in the fact table for SalesCount column to NULL
 
-2. Changed the source of the SalesCount measure to the named calculation created as step 1
+2\. Changed the source of the SalesCount measure to the named calculation created as step 1
 
-3. Changed SalesCount's NullProcessing property to 'Preserve' value
+3\. Changed SalesCount's NullProcessing property to 'Preserve' value
 
 Making these changes ensured that SalesCount measure will never be 0 in the cube, since all the 0's were translated to NULLs and measure was set up to preserve these NULLs. Now finally it was OK to define NON_EMPTY_BEHAVIOR to be Measures.SalesCount.
 
@@ -4145,29 +3905,29 @@ To demonstrate why this is important, let's pick a simple stored procedure which
 We will implement this stored procedure using two methods - IterSum will use tuple iterator and IndexSum one will access tuples by index.
 
 ```
-public decimal IterSum(Set InputSet, Expression Expr)
-{
-    decimal sum = 0;
-    foreach ( Tuple t in InputSet.Tuples )
-    {
-        sum += (decimal)Expr.Calculate(t);
-    }
+        public decimal IterSum(Set InputSet, Expression Expr)
+        {
+            decimal sum = 0;
+            foreach ( Tuple t in InputSet.Tuples )
+            {
+                sum += (decimal)Expr.Calculate(t);
+            }
 
-    return sum;
-}
+            return sum;
+        }
 
-public decimal IndexSum(Set InputSet, Expression Expr)
-{
-    decimal sum = 0;
-    int c = InputSet.Tuples.Count;
-    for (int i = 0; i < c; i++ )
-    {
-        Tuple t = InputSet.Tuples[i];
-        sum += (decimal)Expr.Calculate(t);
-    }
+        public decimal IndexSum(Set InputSet, Expression Expr)
+        {
+            decimal sum = 0;
+            int c = InputSet.Tuples.Count;
+            for (int i = 0; i < c; i++ )
+            {
+                Tuple t = InputSet.Tuples[i];
+                sum += (decimal)Expr.Calculate(t);
+            }
 
-    return sum;
-}
+            return sum;
+        }
 ```
 
 Now, let's test the performance of these functions. We will start with the following simple queries:
@@ -4402,13 +4162,13 @@ Usually, when this question is asked, the typical answer involves calls to VBA f
 
 The alternative that I propose is instead of trying to build a member name in the specific format - scan the members for the match with current date. Let's demonstrate this with the examples from Adventure Works. We will perform the following steps:
 
-1. Obtain today's date using VBA!Date function
+1\. Obtain today's date using VBA!Date function
 
-2. Since this article is written in 2007 and Adventure Works's Time dimension goes only as far as 2004, we will go 4 years back using DateAdd function, to get into year 2003.
+2\. Since this article is written in 2007 and Adventure Works's Time dimension goes only as far as 2004, we will go 4 years back using DateAdd function, to get into year 2003.
 
-3. Go over all the days and look for one which has MemberValue the same as today's (four years ago) date. In properly designed Time dimension, the Date's member value will be of type DateTime.
+3\. Go over all the days and look for one which has MemberValue the same as today's (four years ago) date. In properly designed Time dimension, the Date's member value will be of type DateTime.
 
-4. There should be no more than one tuple in the result set if the Time dimension was properly design, so take the first tuple of the set, which will be the desired member, or NULL if the result set came empty.
+4\. There should be no more than one tuple in the result set if the Time dimension was properly design, so take the first tuple of the set, which will be the desired member, or NULL if the result set came empty.
 
 The MDX expression which does it will look the following:
 
@@ -4462,35 +4222,35 @@ Yet another solution for the scenarios where application cannot depend on the sp
 Below is the code of stored procedures which returns today's day:
 
 ```
-public Member GetToday(Level lvl)
-{
-    // Get today's date from the system
-    System.DateTime today = System.DateTime.Today;
-    System.DateTime fouryearsago = today.AddYears(-4);
+        public Member GetToday(Level lvl)
+        {
+            // Get today's date from the system
+            System.DateTime today = System.DateTime.Today;
+            System.DateTime fouryearsago = today.AddYears(-4);
 
-    // The only way to get set out of the level. Direct cast won't work
-    Expression lvlexp = new Expression(lvl.UniqueName);
-    Set lvlset = (Set)lvlexp.CalculateMdxObject(null);
+            // The only way to get set out of the level. Direct cast won't work
+            Expression lvlexp = new Expression(lvl.UniqueName);
+            Set lvlset = (Set)lvlexp.CalculateMdxObject(null);
 
-    // Build the string in the form
-    // [Date_].[Calendar].[Date_].MemberValue = CDate("5/21/2007")
-    Expression exp = new Expression(
-            lvl.ParentHierarchy.UniqueName
-        +   ".MemberValue = CDate(\""
-        +   fouryearsago.GetDateTimeFormats('d')[0]
-        +   "\")");
-    Set filterset = MDX.Filter(lvlset, exp);
+            // Build the string in the form
+            // [Date_].[Calendar].[Date_].MemberValue = CDate("5/21/2007")
+            Expression exp = new Expression(
+                    lvl.ParentHierarchy.UniqueName
+                +   ".MemberValue = CDate(\""
+                +   fouryearsago.GetDateTimeFormats('d')[0]
+                +   "\")");
+            Set filterset = MDX.Filter(lvlset, exp);
 
-    // Iterate only one step - this is better then checking
-    // the count and indexing the 0's item
-    foreach (Tuple t in filterset.Tuples)
-        return t.Members[0];
+            // Iterate only one step - this is better then checking
+            // the count and indexing the 0's item
+            foreach (Tuple t in filterset.Tuples)
+                return t.Members[0];
 
-    // If today's date wasn't found - return NULL member
-    // Since Member object doesn't have ctor - this is the only way
-    Expression nullmbr = new Expression("NULL");
-    return (Member)nullmbr.CalculateMdxObject(null);
-}
+            // If today's date wasn't found - return NULL member
+            // Since Member object doesn't have ctor - this is the only way
+            Expression nullmbr = new Expression("NULL");
+            return (Member)nullmbr.CalculateMdxObject(null);
+        }
 ```
 
 Due to several limitations of AdomdServer object model, there is an excessive use of Expression object in the code above. It could've been much simpler if the Member object exposed MemberValue property, because then none of the dynamically built expressions would've been needed, and CDate wouldn't have to be evaluated over and over again. Simple loop over lvl.GetMembers() comparing value of today variable with Member.MemberValue would've done the job. Alas, not in current version. The typical call to such sproc would look like
@@ -4504,33 +4264,33 @@ from [Adventure Works]
 The sproc requires passing the level as its argument, but this can be improved too. The version below finds the Day level in the cube automatically:
 
 ```
-public Member GetToday()
-{
-    CubeDef cb = Context.CurrentCube;
-    Dimension timedim = null;
-    foreach (Dimension dim in cb.Dimensions)
-    {
-        if (dim.DimensionType == DimensionTypeEnum.Time)
+        public Member GetToday()
         {
-            timedim = dim;
-            break;
+            CubeDef cb = Context.CurrentCube;
+            Dimension timedim = null;
+            foreach (Dimension dim in cb.Dimensions)
+            {
+                if (dim.DimensionType == DimensionTypeEnum.Time)
+                {
+                    timedim = dim;
+                    break;
+                }
+            }
+
+            if (null == timedim)
+                throw new System.ArgumentException("No Time dimension in the cube");
+
+            foreach (Hierarchy h in timedim.Hierarchies)
+            {
+                foreach (Level lvl in h.Levels)
+                {
+                    if (lvl.LevelType == LevelTypeEnum.TimeDays)
+                        return GetToday(lvl);
+                }
+            }
+
+            throw new System.ArgumentException("No Day level in the Time dimension");
         }
-    }
-
-    if (null == timedim)
-        throw new System.ArgumentException("No Time dimension in the cube");
-
-    foreach (Hierarchy h in timedim.Hierarchies)
-    {
-        foreach (Level lvl in h.Levels)
-        {
-            if (lvl.LevelType == LevelTypeEnum.TimeDays)
-                return GetToday(lvl);
-        }
-    }
-
-    throw new System.ArgumentException("No Day level in the Time dimension");
-}
 ```
 
 This sproc will work with the simpler call, like this one
@@ -4559,17 +4319,17 @@ Where the name of today's date is hardcoded and changed every day. This will hav
 _Published 2007-05-23 19:46_  
 _Original: <http://sqlblog.com/blogs/mosha/archive/2007/05/23/i-need-your-help-or-how-to-make-multiselect-work-seamlessly-in-mdx.aspx> ([archived](https://web.archive.org/web/2010/http://sqlblog.com/blogs/mosha/archive/2007/05/23/i-need-your-help-or-how-to-make-multiselect-work-seamlessly-in-mdx.aspx))_
 
-This post is unusual for me. In this post I am not going to give information to my readers. I am going to ask my readers to give information to me. For quite a some time now I have been looking into problem of interaction between MDX calculations and multiselect. Multiselect is a feature of pretty much every single OLAP client tool, where the user decides to slice not by single hierarchy member, but by several members. The way different client tool generate MDX for the multiselect differs (query calculated member with Aggregate, sets in WHERE clause, subselects etc) and each method has advantages and drawbacks, but this post isn't about how to write MDX SELECT statement to express multiselect in the best way. It is about the fact that each one of these methods breaks in one form or another when the query touches a cell using huge class of MDX calculation, specifically the ones which reference implicitly or explicitly CurrentMember property of the hierarchy by which multiselect is done. Sometimes it is possible to do something about it, and I even have written couple of blogs on the subject: "[Writing multiselect friendly calculations](http://www.sqljunkies.com/WebLog/mosha/archive/2005/11/18/multiselect_friendly_mdx.aspx)" and "[Multiselect friendly MDX for calculations looking at current coordinate](http://sqljunkies.com/WebLog/mosha/archive/2007/01/13/multiselect_parallelperiod.aspx)". However, the methods I describe in these posts are cumbersome, not universal (i.e. don't solve all the scenarios) and hurt performance even when multiselect is used. Additionally, these methods don't address scenarios which are not pure multiselect, but in related functionality, such as Visual Totals and Custom Grouping. Lastly, most of these methods are useless when the queries are generated by Excel 2007 - which is a pity, because Excel 2007 compared to the previous versions of Excel is hands down the best OLAP browser, and according to OLAP Survey, Excel is the most popular client tool for Analysis Services.
+This post is unusual for me. In this post I am not going to give information to my readers. I am going to ask my readers to give information to me. For quite a some time now I have been looking into problem of interaction between MDX calculations and multiselect. Multiselect is a feature of pretty much every single OLAP client tool, where the user decides to slice not by single hierarchy member, but by several members. The way different client tool generate MDX for the multiselect differs (query calculated member with Aggregate, sets in WHERE clause, subselects etc) and each method has advantages and drawbacks, but this post isn't about how to write MDX SELECT statement to express multiselect in the best way. It is about the fact that each one of these methods breaks in one form or another when the query touches a cell using huge class of MDX calculation, specifically the ones which reference implicitly or explicitly CurrentMember property of the hierarchy by which multiselect is done. Sometimes it is possible to do something about it, and I even have written couple of blogs on the subject: "[Writing multiselect friendly calculations](#writing-multiselect-friendly-mdx-calculations)" and "[Multiselect friendly MDX for calculations looking at current coordinate](#multiselect-friendly-mdx-for-calculations-looking-at-current-coordinate)". However, the methods I describe in these posts are cumbersome, not universal (i.e. don't solve all the scenarios) and hurt performance even when multiselect is used. Additionally, these methods don't address scenarios which are not pure multiselect, but in related functionality, such as Visual Totals and Custom Grouping. Lastly, most of these methods are useless when the queries are generated by Excel 2007 - which is a pity, because Excel 2007 compared to the previous versions of Excel is hands down the best OLAP browser, and according to OLAP Survey, Excel is the most popular client tool for Analysis Services.
 
 This situation bothered me, and I was thinking about solution which would satisfy the following requirements:
 
-1. Users should not change the existing calculations to work with multiselect, (or change very little). Ideally, the calculation author should not even think how his formula will work in the presence of multiselect - it should just work. The tricks with EXISTING & Co are too complex and unacceptable.
+1\. Users should not change the existing calculations to work with multiselect, (or change very little). Ideally, the calculation author should not even think how his formula will work in the presence of multiselect - it should just work. The tricks with EXISTING & Co are too complex and unacceptable.
 
-2. Performance should not be affected in the scenarios when there is a single member select. The performance in the scenarios with multiselect should be better or equal to the sum of performances for single member cases which compose the multiple member select.
+2\. Performance should not be affected in the scenarios when there is a single member select. The performance in the scenarios with multiselect should be better or equal to the sum of performances for single member cases which compose the multiple member select.
 
-3. The solution should work in any client tool regardless of how it generates MDX SELECT statement to implement multiselect. The results should be the same across all client tools.
+3\. The solution should work in any client tool regardless of how it generates MDX SELECT statement to implement multiselect. The results should be the same across all client tools.
 
-4. The same solution should also address Visual Totals and Custom Grouping scenarios
+4\. The same solution should also address Visual Totals and Custom Grouping scenarios
 
 These are not easy requirements to satisfy, but I believe it have found solution which would address all of them. I have checked all of the examples that I am aware of for calculations that fail today in the presence of multiselect, and all of them seem to be resolved with the solution I am thinking about. However, my collection of examples is far from complete, and this is something I need from the readers of my blog: Send me all the MDX calculations that you have which fail today with multiselect. You can either leave them in the comments of the blog, or send them me by email, or leave me your email address for me to contact you etc. I need as many different scenarios as I can get and in short amount of time to validate my approach. The sooner I can get more scenarios - the better. I really appreciate everybody's help on this. I have to apologize upfront, that I won't be able to share the progress of my investigation until I don't know when. At least several months if not more. But as soon as it will be OK to share the status - I will do it. Even if the status will be 'Sorry - nothing came out of it'. Thanks again for your help, and looking forward for your examples !
 
@@ -4617,7 +4377,7 @@ FROM [Adventure Works]
 WHERE {[Ship Date].[Calendar].[Month].&[2003]&[4],[Ship Date].[Calendar].[Month].&[2003]&[5]}
 ```
 
-Both number of days and sales per day show familiar error '_Query (2, 45) The MDX function DESCENDANTS failed because the coordinate for the 'Month Name' attribute contains a set_'. The piece '_Query (2, 45)_' tells us that the problem is in the query at line 2, column 45. That's in the definition of the [Number of Days] calculated member during the call to the Descendants function (we knew that already from the error text, just in case if there were more than one Descendats function there, we know which one failed). I have written about this particular problem before in the article "[Writing multiselect friendly MDX calculations](http://www.sqljunkies.com/WebLog/mosha/archive/2005/11/18/multiselect_friendly_mdx.aspx)". Using the techniques described in that article we could rewrite the definition of the calculated member to replace Descendants function with EXISTING operator. The result will look like following:
+Both number of days and sales per day show familiar error '_Query (2, 45) The MDX function DESCENDANTS failed because the coordinate for the 'Month Name' attribute contains a set_'. The piece '_Query (2, 45)_' tells us that the problem is in the query at line 2, column 45. That's in the definition of the [Number of Days] calculated member during the call to the Descendants function (we knew that already from the error text, just in case if there were more than one Descendats function there, we know which one failed). I have written about this particular problem before in the article "[Writing multiselect friendly MDX calculations](#writing-multiselect-friendly-mdx-calculations)". Using the techniques described in that article we could rewrite the definition of the calculated member to replace Descendants function with EXISTING operator. The result will look like following:
 
 ```
 WITH
@@ -4654,7 +4414,7 @@ SELECT
 FROM [Adventure Works]
 ```
 
-Here we hide June by using Except, and then wrap everything in the VisualTotals call to get visual totals. The results are pretty bad. While the physical measure [Internet Sales Amount] works absolutely correctly in the presence of visual totals and shows only sales of April and May, the calculated measures completely ignore it. I.e. the [Number of Days] still shows 91 even though it should be 61. What's worse, the SalesPerDay metric ends up completely fubared as a result of it. After all it is division of [Internet Sales Amount] by [Number of Days]. So we divide something which took visual totals into account by something that didn't. The result is neither donkey nor orange. The number simply doesn't make any sense. At least with multiselect we got an error - so the user didn't get the result he wanted, but he also didn't get wrong result either. He got an error, so he knew something was wrong. Here user gets wrong result without any warning. How does he know it is wrong ? And changing the expression to use EXISTING isn't going help - the result will stay the same. There is a fundamental problem here. With multiselect, the current coordinate reflects it, so MDX expressions can detect presence of multiselect. But visual totals are stealth. It is impossible to detect them directly from MDX, one can only watch their side effects. Generally speaking it is a hard problem, but [some people think about solution and you can help](http://www.sqljunkies.com/WebLog/mosha/archive/2007/05/23/how_to_make_mdx_multiselect_work.aspx) !
+Here we hide June by using Except, and then wrap everything in the VisualTotals call to get visual totals. The results are pretty bad. While the physical measure [Internet Sales Amount] works absolutely correctly in the presence of visual totals and shows only sales of April and May, the calculated measures completely ignore it. I.e. the [Number of Days] still shows 91 even though it should be 61. What's worse, the SalesPerDay metric ends up completely fubared as a result of it. After all it is division of [Internet Sales Amount] by [Number of Days]. So we divide something which took visual totals into account by something that didn't. The result is neither donkey nor orange. The number simply doesn't make any sense. At least with multiselect we got an error - so the user didn't get the result he wanted, but he also didn't get wrong result either. He got an error, so he knew something was wrong. Here user gets wrong result without any warning. How does he know it is wrong ? And changing the expression to use EXISTING isn't going help - the result will stay the same. There is a fundamental problem here. With multiselect, the current coordinate reflects it, so MDX expressions can detect presence of multiselect. But visual totals are stealth. It is impossible to detect them directly from MDX, one can only watch their side effects. Generally speaking it is a hard problem, but [some people think about solution and you can help](#i-need-your-help-or-how-to-make-multiselect-work-seamlessly-in-mdx) !
 
 Luckily, in this particular case there is something that can be done. There is a solution for counting number of days in the current time period. And unlike with some other problems, this solution is actually very elegant. And it also solves some other problems. And it has best performance. And it doesn't require any MDX ! This may sound like magic, but it is true. The solution is actually quite simple, and it was discovered by many people independently. In particular, Vladimir Chtepa is known for popularizing it in Internet forums. The trick is to create new measure group, which will have only one dimension - Time, and a measure with Aggregation Type 'Count' bound to the Day attribute of Time dimension (or any other attribute if we need to count something different from days). The most important setting on this new measure group is to leave IgnoreUnrelatedDimensions=true - this will allow to use this measure across any other dimension in the cube. Let's call this measure [Number Of Days] and see how our queries perform with it.
 
@@ -4791,7 +4551,7 @@ It is true that aggregations cannot cross partitions. But, of course, it is not 
 
 - Each KPI formula is defined as hidden calculated measures, except when it is just reference to another measure. For better performance consider creating real calculated measures with properly designed calculations and then use these measures in KPI definitions.
 
-Yes, KPIs may create hidden calculated measures, and not just for the KPI value, but for other properties as well - i.e. Goal, Trend etc. I have written about it here - [www.sqljunkies.com/WebLog/mosha/archive/2005/12/31/cube_init.aspx](http://www.sqljunkies.com/WebLog/mosha/archive/2005/12/31/cube_init.aspx). What is not clear from this note is how creating real calculated measures is going to help performance. The truth is - it won't help by itself. What this note probably meant was that if the calculated measures are created manually in the MDX Script, the cube designer has more control. For example, it is possible to specify performance related properties such as NON_EMPTY_BEHAVIOR, or non-performance properties such as FORMAT_STRING. It is possible to use this calculated measure inside SCOPE statement etc. So it gives flexibility both in functionality and in making performance optimizations.
+Yes, KPIs may create hidden calculated measures, and not just for the KPI value, but for other properties as well - i.e. Goal, Trend etc. I have written about it here - [www.sqljunkies.com/WebLog/mosha/archive/2005/12/31/cube_init.aspx](#default-members-mdx-scripts-security-kpis-and-perspectives). What is not clear from this note is how creating real calculated measures is going to help performance. The truth is - it won't help by itself. What this note probably meant was that if the calculated measures are created manually in the MDX Script, the cube designer has more control. For example, it is possible to specify performance related properties such as NON_EMPTY_BEHAVIOR, or non-performance properties such as FORMAT_STRING. It is possible to use this calculated measure inside SCOPE statement etc. So it gives flexibility both in functionality and in making performance optimizations.
 
 - In multiple sessions I have heard talking about ”VisualTotals” problem. Basically best performance can be achieved for natural hierarchy totals - when children’s parent contains total value. When you use any filters, roles security based on username, subselect statements, etc, visual totals are calculated and performance will be affected.
 
@@ -4799,7 +4559,7 @@ There is some confusion going on inside this note. For example, what "roles secu
 
 - In pre SP2 release you were able to increase YTD calculation performance by using fancy logic (Mosha blog example). After SP2 best performance can be achieved by using simple YTD() function.
 
-I want to clarify this. The comment about "Mosha blog example" probably refers to the following blog post: [www.sqljunkies.com/WebLog/mosha/archive/2006/11/17/rsum_performance.aspx](http://www.sqljunkies.com/WebLog/mosha/archive/2006/11/17/rsum_performance.aspx). But this is exactly where I describe what a great performance SP2 delivers by using simple YTD() function ! I never fancied computing running sum using fancy logic. I got confused with either Richard Tkachuk or Chris Webb, both of whom blogged about fancy ways to compute running sum. I intentionally don't link to their posts, because I believe that the simpler the MDX expression is - the better.
+I want to clarify this. The comment about "Mosha blog example" probably refers to the following blog post: [www.sqljunkies.com/WebLog/mosha/archive/2006/11/17/rsum_performance.aspx](#performance-of-running-sum-calculations-in-sp2). But this is exactly where I describe what a great performance SP2 delivers by using simple YTD() function ! I never fancied computing running sum using fancy logic. I got confused with either Richard Tkachuk or Chris Webb, both of whom blogged about fancy ways to compute running sum. I intentionally don't link to their posts, because I believe that the simpler the MDX expression is - the better.
 
 - Excel 2007 uses subselects and that means visual totals. But you can run run excel in backward compatibility mode
 
@@ -4861,11 +4621,11 @@ That is no aggregation are used to derive the results at higher granularities, b
 
 - Kernel profiler could be used to show CPU usage per each Stored Procedure. This might help you find slowly performing Stored Procedures.
 
-Another best practice is to integrate stored procedures with Trace through Context.TraceEvent method. This will give a lot of insight into performance of stored procedure. More details are in my "[Best practices for server ADOMD.NET stored procedures](http://www.sqljunkies.com/WebLog/mosha/archive/2007/04/19/stored_procs_best_practices.aspx)" blog.
+Another best practice is to integrate stored procedures with Trace through Context.TraceEvent method. This will give a lot of insight into performance of stored procedure. More details are in my "[Best practices for server ADOMD.NET stored procedures](#best-practices-for-server-adomdnet-stored-procedures)" blog.
 
 - Best performance can be achieved using standard aggregation functions instead of rewriting them (Example LastChild). But some of them require Enterprise Edition of SQL Server.
 
-LastChild is not such a good example here, because performance differences between semiadditive measure LastChild and carefully written MDX are not that big. Better example is LastNonEmptyChild, where no matter how it is reimplemented in MDX, the built-in semiadditive measure will always be significantly better. But there is also a counterexample. It is possible to implement AverageOfChildren functionality in such a way that it will perform better than built-in semiadditive function. More details are in this blog post: [www.sqljunkies.com/WebLog/mosha/archive/2007/05/27/counting_days_mdx.aspx](http://www.sqljunkies.com/WebLog/mosha/archive/2007/05/27/counting_days_mdx.aspx). (it is not pure MDX solution since it requires creation of auxiliary measure group, but still).
+LastChild is not such a good example here, because performance differences between semiadditive measure LastChild and carefully written MDX are not that big. Better example is LastNonEmptyChild, where no matter how it is reimplemented in MDX, the built-in semiadditive measure will always be significantly better. But there is also a counterexample. It is possible to implement AverageOfChildren functionality in such a way that it will perform better than built-in semiadditive function. More details are in this blog post: [www.sqljunkies.com/WebLog/mosha/archive/2007/05/27/counting_days_mdx.aspx](#counting-days-in-mdx). (it is not pure MDX solution since it requires creation of auxiliary measure group, but still).
 
 ---
 
@@ -4943,11 +4703,11 @@ So, do you see any other approach ? Here is a hint - with Filter falling out of 
 
 Nice work ! So could I say "Check Mate" now ? What do you think ? Not quite... There is more to this problem. But like in any good chess article, I should leave some exercise to the reader. Not to be too hard on you, I will leave only two questions for you to solve. One is moderate, and one is difficult. I will give you some time - you can either email me with solution or leave it in the comments claiming the hall of fame (if your solution is correct, of course!). When the "some time" will pass, I will announce the winner and post the answers. Not sure how soon this will happen, as I am about to leave for a family vacation, and I don't know how easy it is to find Internet Cafe in coastal Italy :) But you get at least a week to think about it. Here are the questions:
 
-1. Find yet another solution to the riddle which doesn't require neither IIF nor Filter functions.
+1\. Find yet another solution to the riddle which doesn't require neither IIF nor Filter functions.
 
-2. There is a flaw in the solution with the Head function which isn't there in the solution with Generate over Filter. Can you identify this flaw ?
+2\. There is a flaw in the solution with the Head function which isn't there in the solution with Generate over Filter. Can you identify this flaw ?
 
-3. In both solutions (with Head and with Generate over Filter) the Condition is evaluated twice. Is there a solution under given constraints which requires only single evaluation of solution ?
+3\. In both solutions (with Head and with Generate over Filter) the Condition is evaluated twice. Is there a solution under given constraints which requires only single evaluation of solution ?
 
 Good luck !
 
@@ -4966,9 +4726,9 @@ _We would very much welcome your participation in The BI Survey. This is the lar
 
 _The BI Survey is strictly independent. While Microsoft and other vendors assist by inviting users to participate in the Survey, the vendors do not sponsor the survey, nor influence the questionnaire design or survey results. As a participant, you will not only have the opportunity to ensure your experiences are included in the analyses, but you will also receive a summary of the results from the full survey. You will also have a chance of winning one of ten $50 Amazon vouchers. Click here to complete the survey on-line:_
 
-_English version:_ _[www.eu-survey.com/BI/4](http://www.eu-survey.com/BI/4)_
+_English version: [www.eu-survey.com/BI/4](http://www.eu-survey.com/BI/4)_
 
-_German version:_ _[www.eu-survey.com/BI/72](http://www.eu-survey.com/BI/72)_
+_German version: [www.eu-survey.com/BI/72](http://www.eu-survey.com/BI/72)_
 
 ---
 
@@ -4977,17 +4737,17 @@ _German version:_ _[www.eu-survey.com/BI/72](http://www.eu-survey.com/BI/72)_
 _Published 2007-08-14 18:22 · Tags: mdx_  
 _Original: <http://sqlblog.com/blogs/mosha/archive/2007/08/14/mdx-is-like-chess-solution-to-the-puzzle.aspx> ([archived](https://web.archive.org/web/2010/http://sqlblog.com/blogs/mosha/archive/2007/08/14/mdx-is-like-chess-solution-to-the-puzzle.aspx))_
 
-It is time to publish the solution to the MDX puzzle from the "[MDX is like chess](http://www.sqljunkies.com/WebLog/mosha/archive/2007/06/09/mdx_is_like_chess.aspx)" blog. I wrote it before going to my summer vacation. Since then I received several answers. While nobody answered correctly all 3 questions, there are still winners. In a spooky coincidence, the 3 winners are from 3 countries that I visited during my vacation, and I was actually been able to meet with 2 of them ! And the winners are
+It is time to publish the solution to the MDX puzzle from the "[MDX is like chess](#mdx-is-like-chess-are-you-ready-to-play-against-grandmaster-)" blog. I wrote it before going to my summer vacation. Since then I received several answers. While nobody answered correctly all 3 questions, there are still winners. In a spooky coincidence, the 3 winners are from 3 countries that I visited during my vacation, and I was actually been able to meet with 2 of them ! And the winners are
 
-1. **Oz Shal-Bar**. Oz is the Panorama employee whose blog entry triggered my blog replay and the puzzle. Oz solved correctly first and third questions. When I visited Panorama office in Israel, I met with Oz and gave him the first price - the chess set with my autograph.
+1\. **Oz Shal-Bar**. Oz is the Panorama employee whose blog entry triggered my blog replay and the puzzle. Oz solved correctly first and third questions. When I visited Panorama office in Israel, I met with Oz and gave him the first price - the chess set with my autograph.
 
-2. **Francesco De Chirico**. Francesco solved first question only, but he gave the most complete answer for it. Unfortunately, I found about his answer only upon my return from Italy, so I couldn't arrange a meeting.
+2\. **Francesco De Chirico**. Francesco solved first question only, but he gave the most complete answer for it. Unfortunately, I found about his answer only upon my return from Italy, so I couldn't arrange a meeting.
 
-3. **Marius Dumitru**. Marius is the only person who was able to solve the second question.
+3\. **Marius Dumitru**. Marius is the only person who was able to solve the second question.
 
-And now for the solutions themselves. You should reread the original [blog](http://www.sqljunkies.com/WebLog/mosha/archive/2007/06/09/mdx_is_like_chess.aspx) for the problem setting.
+And now for the solutions themselves. You should reread the original [blog](#mdx-is-like-chess-are-you-ready-to-play-against-grandmaster-) for the problem setting.
 
-1. Find yet another solution to the riddle which doesn't require neither IIF nor Filter functions.
+1\. Find yet another solution to the riddle which doesn't require neither IIF nor Filter functions.
 
 This turned out to be the simplest question with variety of different answers. Popular answer was to use CASE operator instead, and while technically this is correct, I felt that this solution was a little bit of cheating and going against the spirit of the riddle. But several people also found the more elegant solution. This solution relies on the implicit conversion from boolean data type to integer data type. The idea is to modify the code at the end of the post and replace IIF over Condition for computing length of Head, to simply multiply the length of the set by either 0 or 1. Here is Francesco's code:
 
@@ -4997,11 +4757,11 @@ This turned out to be the simplest question with variety of different answers. P
 
 The reason why Francesco used ABS function is because in AS2005 true maps to -1 and false maps to 0, but in AS2000 true maps to 1 and false still to 0, so use of ABS is the only way to keep solution working in both versions.
 
-2. There is a flaw in the solution with the Head function which isn't there in the solution with Generate over Filter. Can you identify this flaw ?
+2\. There is a flaw in the solution with the Head function which isn't there in the solution with Generate over Filter. Can you identify this flaw ?
 
 This turned out to be the most tricky question. There were multiple attempts to solve it, but only Marius gave correct answer. The problem with Union of Heads happens when True Set and False Set have different dimensionalities. Even though one of the Heads will end up empty set, the MDX keeps track of dimensionality of empty sets too. And then Union will detect two sets with different dimensionalities and will raise an error.
 
-3. In both solutions (with Head and with Generate over Filter) the Condition is evaluated twice. Is there a solution under given constraints which requires only single evaluation of solution ?
+3\. In both solutions (with Head and with Generate over Filter) the Condition is evaluated twice. Is there a solution under given constraints which requires only single evaluation of solution ?
 
 In my opinion, this was the most difficult question, and Oz solved it absolutely correctly. I copy below his answer verbatim - there is nothing I could add to it !
 
@@ -5055,7 +4815,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2007/08/25/mdx-in-katmai-dyna
 
 The September CTP of Katmai (speculated to be released during PASS) is expected to be the first Katmai CTP to contain significant improvements in the OLAP engine. The most important one (which is, in my opinion, is also the most important AS Katmai feature) is changes to the query optimizer, which are nicknamed "Block computation mode" in the whitepapers and webcasts. I can't wait for it to be released to start blogging about new execution plans. But while we all wait for this CTP, perhaps it is a good time to cover other changes which were already released in the previous CTPs. June CTP featured four relatively small additions to MDX, and I will cover today the most interesting one - dynamic named sets. (The other three are - CREATE KPI statement, ability to specify additional properties such as display folder, associated measure group etc inside CREATE MEMBER statement, and ability to update calculated member "on the fly").
 
-### **Semantic of dynamic named sets**
+#### **Semantic of dynamic named sets**
 
 Named sets have been part of MDX from the very first version. Named sets can be defined for the query (using the WITH SET clause), for the session (using CREATE SESSION SET in the session) or globally for the entire cube (using CREATE SET statement inside MDX Script of the cube). Named sets were always static, in a sense that they were calculated only once, in the context where they were defined. It wasn't a problem for query named sets, since their lifetime was lifetime of the query anyway, and it also usually wasn't a problem for session sets, since they were typically created by the client application, for example OWC creates session named sets to be used as axes in the future queries. However, the named sets defined in the cubes had a problem. The main reason to define named sets in the cube was to expose them to the end users. Most modern client tools such as Excel 2007 have UI to let the user use the cube named sets in the query. However, since these sets are computed only once, when the MDX Script is evaluated, their applicability was severely limited. Let's take an example to illustrate why. Suppose we want to find all the products which have negative gross profit margin. Normally, in MDX we could write the following statement:
 
@@ -5136,9 +4896,9 @@ CREATE DYNAMIC SET [Adventure Works].NegativeMarginProducts AS
 
 And all the queries will now work as expected !
 
-### **Using dynamic sets for performance optimizations**
+#### **Using dynamic sets for performance optimizations**
 
-While the dynamic sets were designed to address the functionality limitations of the static sets, they also can be used as very efficient performance optimization technique. Let's use as an example the problem of doing efficient ranking by value in MDX. I have covered this subject in a dedicated blog post: [http://sqljunkies.com/WebLog/mosha/archive/2006/03/14/mdx_ranking.aspx](http://sqljunkies.com/WebLog/mosha/archive/2006/03/14/mdx_ranking.aspx). The conclusion was, that the most efficient way was to define query named set and then use RANK over it. Below is the best MDX query:
+While the dynamic sets were designed to address the functionality limitations of the static sets, they also can be used as very efficient performance optimization technique. Let's use as an example the problem of doing efficient ranking by value in MDX. I have covered this subject in a dedicated blog post: [http://sqljunkies.com/WebLog/mosha/archive/2006/03/14/mdx_ranking.aspx](#ranking-in-mdx). The conclusion was, that the most efficient way was to define query named set and then use RANK over it. Below is the best MDX query:
 
 ```
 WITH
@@ -5181,9 +4941,9 @@ FROM [Adventure Works]
 WHERE [Ship Date].[Calendar].[Month].&[2002]&[1]
 ```
 
-### **Using dynamic sets to detect subselects**
+#### **Using dynamic sets to detect subselects**
 
-I am a bit reluctant to write this section, mostly because the functionality of subselects may change in later Katmai CTPs. However, it didn't change yet in the current CTPs. If it will change, this section may become obsolete. But the current functionality is that unlike WHERE clause, subselects do not change the current coordinate. Therefore calculated members which rely on the current coordinate but not at the cell value in the coordinate, fail to work correctly in the presence of subselects. This problem is well known to the ReportBuilder users, since it uses subselects. Consequently, unlike WHERE clause, subselects do not affect the result of EXISTING operator. Therefore calculations designed to work correctly with multiselect by means of using EXISTING operator, do not work when multiselect is implemented through subselects. This is a problem for Excel 2007 users. (Now I have to make myself clear, that I don't consider the solution below a clean solution to multiselect. A while ago [I said that I was looking into clean and elegant solution](http://www.sqljunkies.com/WebLog/mosha/archive/2007/05/23/how_to_make_mdx_multiselect_work.aspx) for multiselect, and I had in mind something completely different - but I still cannot really talk about it.). As an example, I will use the simple problem of counting days. Again this problem has [much better solution](http://www.sqljunkies.com/WebLog/mosha/archive/2007/05/27/counting_days_mdx.aspx), but for simplicity I will use the MDX approach.
+I am a bit reluctant to write this section, mostly because the functionality of subselects may change in later Katmai CTPs. However, it didn't change yet in the current CTPs. If it will change, this section may become obsolete. But the current functionality is that unlike WHERE clause, subselects do not change the current coordinate. Therefore calculated members which rely on the current coordinate but not at the cell value in the coordinate, fail to work correctly in the presence of subselects. This problem is well known to the ReportBuilder users, since it uses subselects. Consequently, unlike WHERE clause, subselects do not affect the result of EXISTING operator. Therefore calculations designed to work correctly with multiselect by means of using EXISTING operator, do not work when multiselect is implemented through subselects. This is a problem for Excel 2007 users. (Now I have to make myself clear, that I don't consider the solution below a clean solution to multiselect. A while ago [I said that I was looking into clean and elegant solution](#i-need-your-help-or-how-to-make-multiselect-work-seamlessly-in-mdx) for multiselect, and I had in mind something completely different - but I still cannot really talk about it.). As an example, I will use the simple problem of counting days. Again this problem has [much better solution](#counting-days-in-mdx), but for simplicity I will use the MDX approach.
 
 The classic approach in MDX for counting days is the following expression:
 
@@ -5236,11 +4996,11 @@ FROM
 [Adventure Works])
 ```
 
-### **Conclusion**
+#### **Conclusion**
 
 While they can be considered to be a small addition to MDX, dynamic named sets are very useful feature, which can be applied beyond the things it was originally designed for. It can also be used for improving performance and for solving some of the MDX semantic issues.
 
-### **References**
+#### **References**
 
 The official documentation on dynamic sets is part of CTP BOL under MDX Language Reference -> MDX Statement Reference -> MDX Data Definition Statements -> CREATE SET Statement (MDX). If you have it installed follow this path: ms-help://MS.SQLCC.v10/MS.SQLSVR.v10.en/s10md_6mdxassl/html/eff51eeb-5e7e-4706-b861-c57b6f3f89f0.htm
 
@@ -5301,11 +5061,9 @@ Session scope
 
 The visibility and lifetime of the set is limited to the session in which it is created. (The lifetime is less than the session duration if a DROP SET statement is issued on the set.) The CREATE SET statement creates a set with session scope. Use the WITH clause to create a set with query scope.
 
-### Example
+#### Example
 
 The following example creates a set called Core Products. The SELECT query then demonstrates calling the newly created set. The CREATE SET statement must be executed before the SELECT query can be executed - they cannot be executed in the same batch.
-
-Copy Code
 
 ```
 CREATE SET [Adventure Works].[Core Products] AS '{[Product].[Category].[Bikes]}'
@@ -5356,11 +5114,11 @@ After writing my previous [blog post about dynamic named sets](#mdx-in-katmai-dy
 
 This feature includes:
 
-- Plug-in extensions to the AS stored procedures
+\- Plug-in extensions to the AS stored procedures
 
-- Events such as SessionOpened, SessionClosing, CubeOpened, CubeClosing
+\- Events such as SessionOpened, SessionClosing, CubeOpened, CubeClosing
 
-- Additions to the server ADOMD.NET object model to enable altering of session state (such as adding calculated members, named sets, KPIs etc)
+\- Additions to the server ADOMD.NET object model to enable altering of session state (such as adding calculated members, named sets, KPIs etc)
 
 BOL: ms-help://MS.SQLCC.v10/MS.SQLSVR.v10.en/s10md_3devsamp/html/a3e9bc0d-d56d-42a1-9c09-aa93e4f49bb2.htm
 
@@ -5417,7 +5175,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2007/09/04/moving-averages-in
 
 Moving averages is an important statistical technique for analyzing [time series](http://en.wikipedia.org/wiki/Time_series) data. It is often used to do [forecasting](http://en.wikipedia.org/wiki/Forecast) or [trend estimations](http://en.wikipedia.org/wiki/Trend_estimation), and it is especially popular for analyzing financial data. There are many different types of moving averages, from simple to weighted to exponential etc. "[Moving average](http://en.wikipedia.org/wiki/Moving_average)" article in Wikipedia is a good starting point to learn about them. In this article we will discuss the implementation of moving averages in MDX.
 
-### Simple Moving Average
+#### Simple Moving Average
 
 The classic way to compute moving average is explained in my "[Fast Track to MDX](http://www.amazon.com/Fast-Track-MDX-Mark-Whitehorn/dp/1846281741)" book, chapter 8. Translated to Adventure Works example, the moving average over last 12 months for the [Internet Sales Amount] can be written as following:
 
@@ -5511,7 +5269,7 @@ FROM [Adventure Works]
 WHERE ([Ship Date].[Calendar].[Month].&[2004]&[8])
 ```
 
-This query executes for about 13 seconds on my laptop. This is definitely too long - there are about only 18,484 customers in Adventure Works, and since we are getting data for 12 months - it would still be about 17,000 cells per second, which is suspiciously low. What is even more interesting, is if we compare this to the calculation for running sum from [my blog entry](http://sqljunkies.com/WebLog/mosha/archive/2006/11/17/rsum_performance.aspx), we will get the following queries to compare:
+This query executes for about 13 seconds on my laptop. This is definitely too long - there are about only 18,484 customers in Adventure Works, and since we are getting data for 12 months - it would still be about 17,000 cells per second, which is suspiciously low. What is even more interesting, is if we compare this to the calculation for running sum from [my blog entry](#performance-of-running-sum-calculations-in-sp2), we will get the following queries to compare:
 
 ```
 WITH MEMBER [Measures].[Sum 12] AS
@@ -5560,7 +5318,7 @@ WHERE ([Ship Date].[Calendar].[Month].&[2004]&[8])
 
 And it executes in about 1 second.
 
-### Weighted Moving Average
+#### Weighted Moving Average
 
 Weighted moving average (WMA) is moving average where the values for the previous time periods are multiplied by weight before being summed up. Usually, the more recent time periods get bigger weight. One very common distribution of weights is when they decrease arithmetically, i.e. WMA is computed by the following formula:
 
@@ -5636,7 +5394,7 @@ SELECT {[Measures].[Internet Sales Amount], Measures.WMA6} ON 0
 FROM [Adventure Works]
 ```
 
-### Exponential Moving Average
+#### Exponential Moving Average
 
 Exponential moving average (EMA) is a special case of WMA, where the weights decrease exponentially. There are few variations on the exact formula, below is one common definition:
 
@@ -5700,6 +5458,7 @@ SE
 
 - Architecture
 - Sonar
+  - Cache Ratio
 
 SE Measure group Cache
 
@@ -5707,7 +5466,12 @@ SE Measure group Cache
 - Aggregate & Filter from cache
 - Prefetching
 - Cache sharing
+  - Slice below granularity
+  - Visual totals
+  - Subselects
+  - Arbitrary shapes
 - Spliting measure group
+  - MDX stiching
 - CREATE CACHE
 
 SE query plan
@@ -5717,7 +5481,11 @@ SE query plan
 - Bitmap indexes
 - Segment compression
 - Arbitrary shapes
+  - Normalize mixed grain with Descendants
 - Partitions
+  - Slice
+  - Autoslice
+  - OR slice
 
 SE dimensions
 
@@ -5731,40 +5499,69 @@ FE
 FE Cache
 
 - Global scope
+  - Security
+    - Dynamic
+  - Username
+  - Dynamic functions
+  - Sprocs
+    - Non deterministic functions
+  - Outline calcs
 - Session/query scope
+  - Visual totals/subselects
+    - Hidden members
+  - Calculations
 - Registry vs flat MCache
 - Subselect visual totals & overwrite history
 
 MDX Caching techniques
 
 - Value caching
+  - Subexpressions
+  - KPI/cell security/calc properties
 - Member caching
+  - Today
+  - Tuple caching
+  - Dynamic
 - Set caching
+  - Static/dynamic/alias
 
 FE execution
 
 - Sonar
 - Calc covers
+  - Calculate
 
 FE execution plans
 
 - Cell by cell
 - Bulk evaluation (aka block computation mode)
+  - Space transformations
+  - Space partitioning
 
 Forcing block mode
 
 - Optimized MDX functions
+  - Static literal references
 - Dense vs. sparse subcubes
+  - Multiplication
+  - ValidMeasure vs. IgnoreUnrelatedDimensions
+  - Writing over NULLs
 - Conditional execution
+  - IIF vs. IF vs. SCOPE
 - Imprecise Sonar subcubes
+  - Cache Ratio
+  - Hidden members
 - NON_EMPTY_BEHAVIOR
 - “Cache Policy”
 
 Aggregate function
 
 - Implicit aggregations
+  - Calcs on leaves
+  - No cascading
 - Single tuple set
 - Arbitrary shapes
+  - No NonEmpty
 - Space partitioning
 
 Scenarios
@@ -5781,13 +5578,16 @@ Non Empty
 - SE data
 - Calculated members
 - Calculated measures
+  - NON_EMPTY_BEHAVIOR
 - Calculations
 
 Exists and Autoexists
 
 - Autoexist
+  - cell
 - Single dimension
 - Multi-dimension
+  - Position in crossjoin
 - Arbitrary shapes
 
 MDX
@@ -5796,6 +5596,8 @@ Sequence
 
 - Bootstrapping
 - MDX Script
+  - Static vs. Dynamic statements
+  - Calculation properties
 - Personalization extensions
 
 Sets
@@ -5805,6 +5607,7 @@ Sets
 - Rankers
 - Enumerated set and Materialization
 - Crossjoin
+  - cannot operate on a set with more than 4,294,967,296 tuples
 - Not materializable sets
 
 Strong hierarchies
@@ -5827,6 +5630,7 @@ Calculation precedence
 - Pass
 - Implicit aggregations
 - MDX Script order
+  - CREATE MEMBER vs. CREATE
 - Outline calcs
 - Aggregate over calc measures
 - WHERE
@@ -5836,7 +5640,9 @@ Calculation precedence
 Calculated members
 
 - Non-aggregatable
+  - Multiselect on assignment
 - Inside subcubes
+  - Excel 2007
 
 WHERE vs. subselects
 
@@ -5844,29 +5650,39 @@ WHERE vs. subselects
 - What subselect does
 - Implicit Exists
 - Coordinate overwrites
+  - Overwrite history
 
 Multiselect
 
 - WHERE
+  - Existing
 - Classic
 - Subselects
 
 Semiadditive measures
 
 - LastNonEmpty
+  - RunningSum + LastChild
+  - Manual with member caching
 - AverageOfChildren
 
 Security
 
 - Dimension security
+  - Orthogonal design
 - Cell security
 - Dynamic security
 
 Dimension query
 
 - How to query dimension
+  - Dimension cube
 - Exists
 - Filter
+  - Enumeration
+  - NonEmpty
+  - Extract
+  - Non SE materializable
 - Search
 - Internal VBA
 - LIKE
@@ -5955,31 +5771,31 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2007/09/19/mdx-studio-v0-1-1-
 
 Yesterday [announcement of MDX Studio](#announcing-mdx-studio-ctp1-v01-alpha) has generated lots of feedback, and I would like to thank everybody for taking your time to try this early version. Below I address most of the comments I received:
 
-1. The error that got reported most is "Category not found" during execution of MDX query. I believe this error is due to inability to query perfmon counters. I will appreciate if people who run into this problem will check whether they get AS perfmon counters in the perfmon application. Especially the ones under "MSAS 2005:MDX", "MSAS 2005:Cache" and "MSAS 2005:Memory" categories.
+1\. The error that got reported most is "Category not found" during execution of MDX query. I believe this error is due to inability to query perfmon counters. I will appreciate if people who run into this problem will check whether they get AS perfmon counters in the perfmon application. Especially the ones under "MSAS 2005:MDX", "MSAS 2005:Cache" and "MSAS 2005:Memory" categories.
 
 In the meantime I have implemented a workaround, if some of the counters are not found, the query will still execute. The updated version is v0.1.1 and can be downloaded from [http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/MDXStudio/v0.1.1](http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/MDXStudio/v0.1.1)
 
 This should unblock MDX query execution piece. However, MDX query execution is the least interesting aspect of MDX Studio. There are dozens of tools which allow MDX query execution, and SSMS does this just fine. The real power of MDX Studio is under the Parse button and inside MDX expression debugger. Both these features are not affected by the perfmon issue, and I am very interested to get feedback on them.
 
-2. Skydrive is not available in all countries, so MDX Studio cannot be downloaded. If your country is excluded from Skydrive beta, you can download MDX Studio from [www.mosha.com/msolap/MDXStudio/v0.1.1/MDXStudio.exe](http://www.mosha.com/msolap/MDXStudio/v0.1.1/MDXStudio.exe)
+2\. Skydrive is not available in all countries, so MDX Studio cannot be downloaded. If your country is excluded from Skydrive beta, you can download MDX Studio from [www.mosha.com/msolap/MDXStudio/v0.1.1/MDXStudio.exe](http://www.mosha.com/msolap/MDXStudio/v0.1.1/MDXStudio.exe)
 
-3. Color coding doesn't work. How did I get pretty colors in the screenshots ?
+3\. Color coding doesn't work. How did I get pretty colors in the screenshots ?
 
 Yes, color coding is not implemented yet. I wrote the queries in SSMS and copy pasted them into MDX Studio. Since MDX Studio still lacks many features (like functional drag and drop, color coding, open/save), I find it easier to write queries in SSMS and paste them back.
 
-4. Drag and drop from metadata tree drops object caption instead of object unique name.
+4\. Drag and drop from metadata tree drops object caption instead of object unique name.
 
 Thanks - this will be fixed in the future release.
 
-5. Perfmon tab to show which aggregates were hit.
+5\. Perfmon tab to show which aggregates were hit.
 
 Cannot get this info through perfmon, but can get it from elsewhere. This will probably take a while until it is implemented.
 
-6. Problem on Vista with error: Access to the registry key 'Global' is denied.
+6\. Problem on Vista with error: Access to the registry key 'Global' is denied.
 
 It worked on at least one another Vista installation, so I am not sure what the problem here. MDX Studio doesn't try to access registry directly
 
-7. Not everything works with AS2000.
+7\. Not everything works with AS2000.
 
 I need to do more testing with AS2000.
 
@@ -6047,20 +5863,20 @@ Next we build a small measure group off this table, by linking Year column to th
 This is the root of the idea. When there is a subselect restriction, all physical measures get automatic Visual Totals applied to them if the coordinate [Calendar Year] hasn't been overwritten by formula. Applying Visual Totals to the Encoding measure will mean that it will be equal to a number, which has bits set to 1 only for those members which participated in subselect ! Now all we need to do is to decode back from the bitmask to the MDX set. It may seem that the easiest way to do it is to run Filter over [Calendar Year] and do filtering by AND'ing bitmasks. However, this won't work, since using Filter over [Calendar Year] will cause [Calendar Year] attribute to be overwritten, and Visual Totals won't get applied - the trick won't work. Therefore, we need to do something a little more sophisticated - write a special purpose stored procedure which will behave exactly like Filter, only without coordinate overwrite. Such stored procedure is simple to write, below is the full source code for it:
 
 ```
-public Set DecodeSet(Set set, System.UInt64 Encoding)
-{
-    SetBuilder sb = new SetBuilder();
-    System.UInt64 bit = 1;
-    foreach (Tuple t in set.Tuples)
-    {
-        if ((bit & Encoding) != 0)
-            sb.Add(t);
+        public Set DecodeSet(Set set, System.UInt64 Encoding)
+        {
+            SetBuilder sb = new SetBuilder();
+            System.UInt64 bit = 1;
+            foreach (Tuple t in set.Tuples)
+            {
+                if ((bit & Encoding) != 0)
+                    sb.Add(t);
 
-        bit *= 2;
-    }
+                bit *= 2;
+            }
 
-    return sb.ToSet();
-}
+            return sb.ToSet();
+        }
 ```
 
 Now, the expression for the calculated member will look like
@@ -6188,7 +6004,7 @@ Cache lookups    : 2
 Memory Usage KB  : 0
 ```
 
-This is definitely much better. The time is down to 6 seconds, and we can tell that within every cell the Sum works very efficiently, because we only see 6948 cell calculated (this is the exact number of cell in the resulting cellset). Yet, we are not in true block computation mode yet. We are still running Sum for every cell, instead of computing the entire query in one operation. What prevents us from doing it now ? Now the problem is with Iif function inside the Sum. I have written about [Iif function and its interaction with block mode](http://www.sqljunkies.com/WebLog/mosha/archive/2007/01/28/iif_performance.aspx) in the past. If we reread that article, we will see that we are in the scenario where condition inside Iif looks at the cell values and not at the attribute coordinates, and the only thing we can do here is to have one of the branches to return NULL. And it probably makes sense to define our calculated member to return NULL instead of 0 when there are no products which satisfy our condition. After this rewrite we get
+This is definitely much better. The time is down to 6 seconds, and we can tell that within every cell the Sum works very efficiently, because we only see 6948 cell calculated (this is the exact number of cell in the resulting cellset). Yet, we are not in true block computation mode yet. We are still running Sum for every cell, instead of computing the entire query in one operation. What prevents us from doing it now ? Now the problem is with Iif function inside the Sum. I have written about [Iif function and its interaction with block mode](#performance-of-iif-function-in-mdx) in the past. If we reread that article, we will see that we are in the scenario where condition inside Iif looks at the cell values and not at the attribute coordinates, and the only thing we can do here is to have one of the branches to return NULL. And it probably makes sense to define our calculated member to return NULL instead of 0 when there are no products which satisfy our condition. After this rewrite we get
 
 ```
 WITH MEMBER [Measures].[High Volume Products Count] AS
@@ -6548,11 +6364,11 @@ It is immediately clear from looking at these stats what went wrong here. The hi
 
 This is a serious problem, and there is really no easy solution for it. Best advice would be to rewrite MDX to avoid the combination of the following three features:
 
-1. Subselects with visual totals
+1\. Subselects with visual totals
 
-2. MDX Script statements such as SCOPE, assignment and also custom member formulas
+2\. MDX Script statements such as SCOPE, assignment and also custom member formulas
 
-3. Hierarchy navigation MDX functions
+3\. Hierarchy navigation MDX functions
 
 However it is often impossible to avoid such combinations. If this is your case, the only known solution is to tweak some server property. The property name is Query\\PartialAggregationMode. By default it is set to 0, but it needs to be changed to 9, and then server needs to be restarted. Now running the first query, we observe that it finishes in mere 125 ms. Please note, that there could be some side effects from changing this property if the cube has materialized referenced dimension or many to many dimension. More information about this property and all of its effects in this [KB article](http://en.wikipedia.org/wiki/April_Fools%27_Day).
 
@@ -6839,7 +6655,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2008/06/13/bi-survey-8.aspx> 
 
 BI Survey 8 is up and ready to accept participants. It’s hard to believe that we are at version 8 of what started as OLAP Survey 1 back in 2000. (On the other hand, my daughter also recently turned 8, she was born in 2000 too, and I still cannot believe that she is so big now, just finished second grade, it seems only yesterday she was a little baby). Anyway, over these years the OLAP/BI Survey has grown and matured, and every year many people including myself await the results and then carefully study them. So I encourage everybody to fill it, whether you use Microsoft OLAP, or some other OLAP system, whether you are happy or dissatisfied with it. More inputs – the better. Below is the official invitation from Nigel and Co:
 
-> We would very much welcome your participation in The BI Survey, conducted annually by Nigel Pendse. This is the largest independent survey of business intelligence/OLAP users worldwide_._ The Survey will obtain input from a large number of organizations to better understand their buying decisions, the implementation cycle and the business success achieved. Both business and technical users, as well as vendors and consultants, are welcome.
+> We would very much welcome your participation in The BI Survey, conducted annually by Nigel Pendse. This is the largest independent survey of business intelligence/OLAP users worldwide*.* The Survey will obtain input from a large number of organizations to better understand their buying decisions, the implementation cycle and the business success achieved. Both business and technical users, as well as vendors and consultants, are welcome.
 >
 > The BI Survey is strictly independent. While Microsoft and other vendors assist by inviting users to participate in the Survey, the vendors do not sponsor the survey, nor influence the questionnaire design or survey results. You will be able to answer questions on your usage of a BI product from any vendor. Your data will only be used anonymously, and no personal details will be passed to vendors or other third parties.
 >
@@ -6964,7 +6780,7 @@ Every year around March or April I am looking forward the [OLAP Report](http://w
 
 So after the wave of last year consolidations, it is no longer possible to have accurate estimates. But even without precise numbers, how the future looks like ? (emphasis is mine)
 
-> _I may try again in the future, but at the moment, I can't think of a reliable way to calculate OLAP market shares._ _I think it's also less interesting than in the past, with fewer significant vendors remaining._
+> _I may try again in the future, but at the moment, I can't think of a reliable way to calculate OLAP market shares. I think it's also less interesting than in the past, with fewer significant vendors remaining._
 >
 > _**Microsoft is clearly going to stay #1**._
 >
@@ -7076,7 +6892,7 @@ MDX Formatting functionality [debuted](#mdx-formatting-with-mdx-studio) in MDX S
 
 The MDX Studio Online can be accessed at [http://mdx.mosha.com](http://mdx.mosha.com)
 
-In addition to “Format MDX” button, it also features “Parse” button, which does exactly the same as desktop version – it shows the MDX parse tree. Just like in desktop version, it can Format and Parse both queries (i.e. SELECT statements) and MDX Scripts (i.e. CREATE MEMBER/SET, SCOPE, assignments etc). The biggest known feature which is lacking from MDX Studio formatting – is support for comments. Currently it just ignores the comments instead of carrying them forward into formatted statements. I still didn’t figured out how to do it, but this issue tops my todo list.
+In addition to “Format MDX” button, it also features “Parse” button, which does exactly the same as desktop version – it shows the MDX parse tree. Just like in desktop version, it can Format and Parse both queries (i.e. SELECT statements) and MDX Scripts (i.e. CREATE MEMBER/SET, SCOPE, assignments etc). ~~The biggest known feature which is lacking from MDX Studio formatting – is support for comments. Currently it just ignores the comments instead of carrying them forward into formatted statements. I still didn’t figured out how to do it, but this issue tops my todo list~~.
 
 _**Update:** Big thanks to Nick Medveditskov who also has written his own MDX Formatter application – he told me the trick he used to preserve comments in formatted MDX, and this functionality is now implemented in MDX Studio deployed online._
 
@@ -7099,13 +6915,13 @@ And now, it seems that I am not the only one saying that ! Mark Whitehorn (my co
 
 I have really only couple of minor comments about it:
 
-- Block computation mode was **not** introduced in AS2008, it existed in AS2005 (I have plenty of examples in my blogs). AS2008 though, extended applicability of block computation mode very significantly.
+\- Block computation mode was **not** introduced in AS2008, it existed in AS2005 (I have plenty of examples in my blogs). AS2008 though, extended applicability of block computation mode very significantly.
 
-- Description of calculated member says that it is “running total of two consecutive years”, but the expression is not for running total, but rather for regular total, and also there is nothing specific about years in it. It will work with Month, Quarter, Day etc just as well.
+\- Description of calculated member says that it is “running total of two consecutive years”, but the expression is not for running total, but rather for regular total, and also there is nothing specific about years in it. It will work with Month, Quarter, Day etc just as well.
 
-- I didn’t really understand the following statement “In most hierarchical structures we know that if data is present for one cell in 2003, it will be there for all cells in 2003. The trip to see if there is data for the previous period only needs to be carried out once”. I think this statement is really misleading. If data is present for one cell in 2003 – there is absolutely no guarantee that it will be present for all (even for any other) cells in 2003. The diagrams just above this statement show that in fact most of the cells don’t have data. What I think authors tried to say was that MDX function PrevMember doesn’t need to be called for every cell, because [2004].PrevMember will always result in [2003], and AS2008 is smart enough to make this evaluation only once, and then compute the entire subcube of 2003 for non-empty cells only
+\- I didn’t really understand the following statement “In most hierarchical structures we know that if data is present for one cell in 2003, it will be there for all cells in 2003. The trip to see if there is data for the previous period only needs to be carried out once”. I think this statement is really misleading. If data is present for one cell in 2003 – there is absolutely no guarantee that it will be present for all (even for any other) cells in 2003. The diagrams just above this statement show that in fact most of the cells don’t have data. What I think authors tried to say was that MDX function PrevMember doesn’t need to be called for every cell, because [2004].PrevMember will always result in [2003], and AS2008 is smart enough to make this evaluation only once, and then compute the entire subcube of 2003 for non-empty cells only
 
-- The example uses VISIBLE=**2** property on calculated member. I wonder why…
+\- The example uses VISIBLE=**2** property on calculated member. I wonder why…
 
 ---
 
@@ -7312,15 +7128,17 @@ FROM [Adventure Works]
 
 Executing this query with hot cache in MDX Studio produces the following perfmon counter statistics:
 
-Time : 359 ms  
-Calc covers : 85  
-Cells calculated : 7672  
-Sonar subcubes : 79  
-SE queries : 76  
-Cache hits : 76  
-Cache misses : 3  
-Cache inserts : 3  
-Cache lookups : 79
+```
+Time             : 359 ms
+Calc covers      : 85
+Cells calculated : 7672
+Sonar subcubes   : 79
+SE queries       : 76
+Cache hits       : 76
+Cache misses     : 3
+Cache inserts    : 3
+Cache lookups    : 79
+```
 
 The time looks good, but only because both the cube and the query are small. The number of SE queries should raise a red flag here. With only 114 cells in the result, why there were 76 SE queries ? Obviously, on more serious cubes, this will become a major performance issue. So, let’s run MDX Studio Analyzer and see what it has to say about this query. We get back the following list:
 
@@ -7361,33 +7179,33 @@ This is a common construct, and as shown in the link to the “[Optimizing Count
 If we click on this message, the expression in question is the following:
 
 ```
-  (
-    [Date].[Calendar].CurrentMember
-   ,[Measures].[Internet Sales Amount]
-  )
--
-  (
-    [Date].[Calendar].PrevMember
-   ,[Measures].[Internet Sales Amount]
-  )
+            (
+              [Date].[Calendar].CurrentMember
+             ,[Measures].[Internet Sales Amount]
+            )
+          -
+            (
+              [Date].[Calendar].PrevMember
+             ,[Measures].[Internet Sales Amount]
+            )
 ```
 
 Indeed, this expression represents Sales Growth, so we can isolate it into separate calculated member. But before we write the exact expression for the calculated member, let’s look deeper into the original expression. It features Count(Filter(NonEmpty(…))) construct, i.e. only products which had sales in current month are considered for increasing/decreasing calculation. I.e. even if product had sales in the previous month, but not in the current month, it won’t be counted in the number of products with decreasing sales. In order to repeat the same logic, the expression would be
 
 ```
-[Sales Growth] =
-  IIF
-  (
-    IsEmpty([Measures].[Internet Sales Amount])
-   ,NULL
-   ,
-      [Measures].[Internet Sales Amount]
-    -
-      (
-        [Date].[Calendar].PrevMember
-       ,[Measures].[Internet Sales Amount]
-      )
-  )
+  [Sales Growth] =
+    IIF
+    (
+      IsEmpty([Measures].[Internet Sales Amount])
+     ,NULL
+     ,
+        [Measures].[Internet Sales Amount]
+      -
+        (
+          [Date].[Calendar].PrevMember
+         ,[Measures].[Internet Sales Amount]
+        )
+    )
 ```
 
 For more details why IIF(cond, NULL, exp) is good for performance, read “[Performance of IIF function in MDX](#performance-of-iif-function-in-mdx)” blog. Now, putting all of together so far, we will get the following query:
@@ -7453,15 +7271,17 @@ FROM [Adventure Works];
 
 When executed in MDX Studio, we get the following perfmon statistics:
 
-Time : 171 ms  
-Calc covers : 15  
-Cells calculated : 1993  
-Sonar subcubes : 6  
-SE queries : 3  
-Cache hits : 7  
-Cache misses : 5  
-Cache inserts : 5  
-Cache lookups : 12
+```
+Time             : 171 ms
+Calc covers      : 15
+Cells calculated : 1993
+Sonar subcubes   : 6
+SE queries       : 3
+Cache hits       : 7
+Cache misses     : 5
+Cache inserts    : 5
+Cache lookups    : 12
+```
 
 This is now much better than before, there are only 3 SE queries. All of the performance warnings have been addressed, but we still have warnings about CurrentMember not working well with multiselect. Indeed, when we put multiselect on product categories on Bikes and Accessories, we get errors for number of increasing and decreasing products. Links to “[Writing multiselect friendly MDX calculations](#writing-multiselect-friendly-mdx-calculations)” and “[Multiselect friendly MDX for calculations looking at current coordinate](#multiselect-friendly-mdx-for-calculations-looking-at-current-coordinate)” blogs are helpful to understand what the problem is. Unfortunately, there is no universal solution, and each case needs to be evaluated differently.
 
@@ -7518,15 +7338,17 @@ WHERE
 
 It’s performance characteristics are even slightly better than the query before:
 
-Time : 31 ms  
-Calc covers : 6  
-Cells calculated : 76  
-Sonar subcubes : 1  
-SE queries : 1  
-Cache hits : 2  
-Cache misses : 0  
-Cache inserts : 0  
-Cache lookups : 2
+```
+Time             : 31 ms
+Calc covers      : 6
+Cells calculated : 76
+Sonar subcubes   : 1
+SE queries       : 1
+Cache hits       : 2
+Cache misses     : 0
+Cache inserts    : 0
+Cache lookups    : 2
+```
 
 Not to mention the fact that it works just fine with multiselect on products ! This is a great example, where fixing MDX to work properly in multiselect scenarios, has the side effect of improving performance.
 
@@ -7543,13 +7365,13 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2008/07/31/sql-pass-summit-20
 
 |  | SQL PASS Summit 2008 | Microsoft Business Intelligence Conference 2008 |
 |---|---|---|
-| Keynotes | Ted Kummert, Tom Casey, David J. DeWitt [http://summit2008.sqlpass.org/keynotes.html](http://summit2008.sqlpass.org/keynotes.html) | Kurt DelBene, Stephen Elop, Ted Kummert [http://www.msbiconference.com/pages/speakers.aspx](http://www.msbiconference.com/pages/speakers.aspx) |
-| Tracks | - Application Development - Business Intelligence - Database Application - Professional Development | - Microsoft BI Platform and Infrastructure - Microsoft BI Clients and Applications - Deployment and Best Practices - Customer and Industry Solutions - Business Value of Business Intelligence - Partner Training Track |
-| Sessions | Over 130 technical sessions [http://summit2008.sqlpass.org/program-sessions.html](http://summit2008.sqlpass.org/program-sessions.html) | 65 breakout sessions [http://www.msbiconference.com/pages/tracksandsessions.aspx](http://www.msbiconference.com/pages/tracksandsessions.aspx) |
+| Keynotes | Ted Kummert, Tom Casey, David J. DeWitt<br>[http://summit2008.sqlpass.org/keynotes.html](http://summit2008.sqlpass.org/keynotes.html) | Kurt DelBene, Stephen Elop, Ted Kummert<br>[http://www.msbiconference.com/pages/speakers.aspx](http://www.msbiconference.com/pages/speakers.aspx) |
+| Tracks | • Application Development<br>• Business Intelligence<br>• Database Application<br>• Professional Development | • Microsoft BI Platform and Infrastructure<br>• Microsoft BI Clients and Applications<br>• Deployment and Best Practices<br>• Customer and Industry Solutions<br>• Business Value of Business Intelligence<br>• Partner Training Track |
+| Sessions | Over 130 technical sessions<br>[http://summit2008.sqlpass.org/program-sessions.html](http://summit2008.sqlpass.org/program-sessions.html) | 65 breakout sessions<br>[http://www.msbiconference.com/pages/tracksandsessions.aspx](http://www.msbiconference.com/pages/tracksandsessions.aspx) |
 | Extras | 14 preconference full day seminars | Chalk talks |
-| SSAS specific sessions | - Optimizing Dimension Designs in SSAS , Dave Fackler - Creating an SSIS, SSAS and SSRS monitoring solution with SSIS, SSAS and SSRS , Chris Webb - Do It Right: Best Practices for Analysis Services 2005 and 2008, Craig Utley - Troubleshooting MDX Query Performance , Stacia Misner - Deep dive into MDX (precon) - Mosha Pasumansky | - Avoiding Common SQL Server Analysis Services Mistakes, Craig Utley - Designing High Performance Cubes in SQL Server 2008 Analysis Services, T.K. Anand - SQL Server Analysis Services Performance Monitoring, Carl Rabeler - Manageability and Scalability Improvements in Microsoft SQL Server 2008 Analysis Services, T.K. Anand - Optimizing Query Performance in Microsoft SQL Server 2008 Analysis Services, T.K. Anand |
+| SSAS specific sessions | • Optimizing Dimension Designs in SSAS , Dave Fackler<br>• Creating an SSIS, SSAS and SSRS monitoring solution with SSIS, SSAS and SSRS , Chris Webb<br>• Do It Right: Best Practices for Analysis Services 2005 and 2008, Craig Utley<br>• Troubleshooting MDX Query Performance , Stacia Misner<br>• Deep dive into MDX (precon) - Mosha Pasumansky | • Avoiding Common SQL Server Analysis Services Mistakes, Craig Utley<br>• Designing High Performance Cubes in SQL Server 2008 Analysis Services, T.K. Anand<br>• SQL Server Analysis Services Performance Monitoring, Carl Rabeler<br>• Manageability and Scalability Improvements in Microsoft SQL Server 2008 Analysis Services, T.K. Anand<br>• Optimizing Query Performance in Microsoft SQL Server 2008 Analysis Services, T.K. Anand |
 | Dates | November 18-21, 2008 | October 6-8, 2008 |
-| Location | Washington State Convention & Trade Center, Seattle WA. | Washington State Convention & Trade Center, Seattle WA. |
+| Location | Washington State Convention & Trade Center,<br>Seattle WA. | Washington State Convention & Trade Center,<br>Seattle WA. |
 
 Last year MS BI Conference was criticized for lack of technical sessions, but this year the list looks pretty strong, and totally comparable to the PASS’s one. In fact, comparing the SSAS specific sessions, it’s easy to notice that there is overlap. Craig Utley’s session is probably going to be the same. Each conference also features dedicated session on MDX performance. But there is plenty of different content, of course. Each conference has its own extras. PASS packs two days of preconference seminars, which are full day sessions. MS BI Conference, on the other hand, offers so called “chalk talks”, which were very popular last year. This time they are supposedly better organized – i.e. held in the real rooms with not only whiteboard, but computer and projector as well (the list of chalk talks is supposed to be published by next week).
 
@@ -7638,21 +7460,21 @@ Format_String = "Currency";
 
 It is obvious, that [Internet Gross Profit] is computed from two real measures: [Internet Sales Amount] and [Internet Total Product Cost]. But how can we convey this to the engine, since no matter what the expression of the calculated measure is, the DRILLTHROUGH statement is going to fail on it. The trick here is to build a DRILLTHROUGH statement which redirects from calculated measure to the real measures it derived from. Below are the exact steps in order to achieve that:
 
-1. Define new action. Note, that it cannot be “Drillthrough action”, since it won’t even apply to calculated measures. Just a regular action.
+1\. Define new action. Note, that it cannot be “Drillthrough action”, since it won’t even apply to calculated measures. Just a regular action.
 
-2. Set the “Action Target” property to “Cells” – after all drillthrough is done on cells
+2\. Set the “Action Target” property to “Cells” – after all drillthrough is done on cells
 
-3. Since the “Target Object” for cells actions is always “All cells”, we will use condition to constrain our action just to the desired calculated measure. In the “Condition” property set the following expression
+3\. Since the “Target Object” for cells actions is always “All cells”, we will use condition to constrain our action just to the desired calculated measure. In the “Condition” property set the following expression
 
 ```
 Measures.CurrentMember IS [Measures].[Internet Gross Profit]
 ```
 
-4. “Action Type” needs to be set to “Rowset”, since drillthrough returns rowset.
+4\. “Action Type” needs to be set to “Rowset”, since drillthrough returns rowset.
 
-5. Set the “Caption” to “Drillthrough”, so in UI of the client tool it will show up with this title, and it will be obvious to the user.
+5\. Set the “Caption” to “Drillthrough”, so in UI of the client tool it will show up with this title, and it will be obvious to the user.
 
-6. “Action Expression” is the most important property. Here we need to build the MDX DRILLTHROUGH statement which redirects to two real measures. The MDX DRILLTHROUGH does not allow multiple cells to appear in the SELECT clause. So how will we get two measures ? We will use the fact that both of them belong to the same measure group, and instead of putting them into the SELECT clause, we will send them to RETURN clause. Building custom return clause also has a benefit of having flexibility to choose which attributes will show up in the result of drillthorugh. By default all the granularity attributes of the measure group will be there, but we can include less or more attributes. We also get to decide on the actual content in these attribute columns – whether we want keys, names, unique names etc. Here is how the RETURN clause may look like:
+6\. “Action Expression” is the most important property. Here we need to build the MDX DRILLTHROUGH statement which redirects to two real measures. The MDX DRILLTHROUGH does not allow multiple cells to appear in the SELECT clause. So how will we get two measures ? We will use the fact that both of them belong to the same measure group, and instead of putting them into the SELECT clause, we will send them to RETURN clause. Building custom return clause also has a benefit of having flexibility to choose which attributes will show up in the result of drillthorugh. By default all the granularity attributes of the measure group will be there, but we can include less or more attributes. We also get to decide on the actual content in these attribute columns – whether we want keys, names, unique names etc. Here is how the RETURN clause may look like:
 
 ```
 RETURN
@@ -7844,7 +7666,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2008/09/07/inspecting-calcula
 
 [MDX Studio](http://www.mosha.com/msolap/mdxstudio.htm) is a universal tool for developing, debugging and analyzing MDX. With [0.4.6 release](http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/MDXStudio/v0.4.6), there is a new feature in MDX Studio which allows to inspect and analyze dependencies between different calculations. Dependencies are automatically calculated whenever Parse Tree is built, and can be accessed in the dedicated tab. The picture below shows some dependencies from the MDX Script of Adventure Works sample cube (click on image for larger picture).
 
-[[Image: image](http://www.mosha.com/msolap/images/AdvWorksCalcDependencies_WEB.PNG)](http://www.mosha.com/msolap/images/AdvWorksCalcDependencies.PNG)
+[Image: image](http://www.mosha.com/msolap/images/AdvWorksCalcDependencies_WEB.PNG) ([link](http://www.mosha.com/msolap/images/AdvWorksCalcDependencies.PNG))
 
 Of course, such a picture could be overwhelming, therefore there is a helper navigational grid on the left side. For every object participating in the dependency graph, it shows number of objects it depends on (either directly or indirectly) and number of objects depending on it (either directly or indirectly). Clicking on object name shows all the dependencies of that object, whereas clicking on number shows only outgoing or incoming dependencies accordingly. For example, we now can quickly find out which object most of other objects depend on. In Adventure Works example, these are measures Reseller Sales Amount and Sales Amount with 6 dependencies each. Internet Sales Amount follows closely with 5 dependencies.
 
@@ -7999,34 +7821,40 @@ It is well known, that performance of MDX query depends a lot on what data (and 
 SELECT [Measures].MEMBERS ON 0 FROM [Adventure Works]
 ```
 
-Cold cache execution
+`Cold cache execution`
 
-Time : 671 ms  
-Calc covers : 254  
-Cells calculated : 3734  
-Sonar subcubes : 89  
-SE queries : 200  
-Cache hits : 146  
-Cache misses : 57  
-Cache inserts : 21  
-Cache lookups : 203  
-Memory Usage KB : 5108
+```
+Time              : 671 ms
+Calc covers       : 254
+Cells calculated  : 3734
+Sonar subcubes    : 89
+SE queries        : 200
+Cache hits        : 146
+Cache misses      : 57
+Cache inserts     : 21
+Cache lookups     : 203
+Memory Usage KB   : 5108
+```
 
-Warm cache execution
+`Warm cache execution`
 
-Time : 46 ms  
-Calc covers : 30  
-Cells calculated : 33  
-Sonar subcubes : 1  
-SE queries : 8  
-Cache hits : 8  
-Cache misses : 0  
-Cache inserts : 0  
-Cache lookups : 8  
-Memory Usage KB : 0
+```
+Time              : 46 ms
+Calc covers       : 30
+Cells calculated  : 33
+Sonar subcubes    : 1
+SE queries        : 8
+Cache hits        : 8
+Cache misses      : 0
+Cache inserts     : 0
+Cache lookups     : 8
+Memory Usage KB   : 0
+```
 
-Percent cold caches :93.14 %  
-Percent warm caches :6.86 %
+```
+Percent cold caches    :93.14 %
+Percent warm caches    :6.86 %
+```
 
 In order to get accurate timing for the “Cold cache execution”, MDX Studio does couple of things. First, and obvious one, it clears all the caches. But this by itself is not enough. The problem is that ClearCache command also resets precomputed static results of MDX Script. They will be recalculated when next query executes, but we really don’t want to include time for MDX Script execution in the query execution times. Therefore, MDX Studio runs empty query first, just to make sure that MDX Script has executed.
 
@@ -8079,13 +7907,13 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2008/09/25/mosha-s-blog-in-ot
 
 Apparently some people find my blog useful enough to bother to translate it into other languages. Two sites in particular behaved nicely and asked my permission. So if you find it easier to read Japanese or Russian rather than English, the following resources could be helpful:
 
-### Japanese
+#### Japanese
 
 PASSJ 長崎友嘉 Blog (SQL Server の BI をテーマにします) - [http://blogs.sqlpassj.org/nagasaki/](http://blogs.sqlpassj.org/nagasaki/)
 
 This site is hosted at PASSJ – Professional Association for SQL Server Japan, by Tomoyoshi Nagasaki and is dedicated to SQL BI. There are plenty of translations and original articles there. I was honored to have special section dedicated just to translations of my blog at [http://blogs.sqlpassj.org/nagasaki/category/558.aspx](http://blogs.sqlpassj.org/nagasaki/category/558.aspx)
 
-### Russian
+#### Russian
 
 Infology.ru - [http://www.infology.ru/](http://www.infology.ru/)
 
@@ -8151,9 +7979,9 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2008/10/06/the-big-news-from-
 
 So there were two sets of announcements just made during Ted Kummert keynote.
 
-1. Project “Madison” – Share-nothing MPP scale-out version of SQL Server, powered by DATAllegro technology. We saw live demo of 24 instances running 150 TB data warehouse, returning queries into Reporting Services in seconds. This is great news, but everybody probably could predict that this is going to happen sooner or later after DATAllegro acquisition was announced. Well, it is sooner rather than later.
+1\. Project “Madison” – Share-nothing MPP scale-out version of SQL Server, powered by DATAllegro technology. We saw live demo of 24 instances running 150 TB data warehouse, returning queries into Reporting Services in seconds. This is great news, but everybody probably could predict that this is going to happen sooner or later after DATAllegro acquisition was announced. Well, it is sooner rather than later.
 
-2. SQL Server “Kilimanjaro” to be released in first half of 2010, driven by project “Gemini” technology. This is the big big news I referred to [earlier](#big-announcement-coming-at-ms-bi-conference). While Ted in his presentation and Donald during the demo were focused on the Self-Service part of it, I want to put attention to the technology powering it. Just repeating what Ted and Donald said: This is **Analysis Services using column-oriented and in-memory technologies** running inside Excel (first demo) and in SharePoint (second demo). This is what allows loading of all these tens millions of rows into Excel and fully manipulating them in split seconds, building pivot table on the fly, infering data relationships etc etc. As Ted said, the work on this project has been ongoing for quite some time now, way before SQL 2008 shipped, and this is first public showing of the technology. Much more details coming during [this session](http://www.msbiconference.com/pages/Sessiondetails.aspx?sid=468) – don’t miss it tomorrow !
+2\. SQL Server “Kilimanjaro” to be released in first half of 2010, driven by project “Gemini” technology. This is the big big news I referred to [earlier](#big-announcement-coming-at-ms-bi-conference). While Ted in his presentation and Donald during the demo were focused on the Self-Service part of it, I want to put attention to the technology powering it. Just repeating what Ted and Donald said: This is **Analysis Services using column-oriented and in-memory technologies** running inside Excel (first demo) and in SharePoint (second demo). This is what allows loading of all these tens millions of rows into Excel and fully manipulating them in split seconds, building pivot table on the fly, infering data relationships etc etc. As Ted said, the work on this project has been ongoing for quite some time now, way before SQL 2008 shipped, and this is first public showing of the technology. Much more details coming during [this session](http://www.msbiconference.com/pages/Sessiondetails.aspx?sid=468) – don’t miss it tomorrow !
 
 **Update:**
 
@@ -8172,11 +8000,11 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2008/10/06/so-what-is-exactly
 
 In the couple of hours since the announcement here at MS BI conference, I talked with few people already and saw few threads and comments in the Web, and (as expected), there is plenty of confusion about what “Project Gemini” is and isn’t etc. Here are the facts:
 
-1. Project Gemini is the Analysis Services
+1\. Project Gemini is the Analysis Services
 
-2. It is next version of Analysis Services, which will ship before SQL11, as part of SQL Server “Kilimanjaro”
+2\. It is next version of Analysis Services, which will ship before SQL11, as part of SQL Server “Kilimanjaro”
 
-3. It uses column oriented processing and in memory storage as core technological principals
+3\. It uses column oriented processing and in memory storage as core technological principals
 
 Out of all coverage on the Web, that I saw so far – the best explanation comes from Doug Henschen article “[Microsoft Will Bow In-Memory Analysis, Appliance-Ready Database in 2010](http://www.intelligententerprise.com/channels/business_intelligence/showArticle.jhtml?articleID=210700171)” in Intelligence Enterprise. Here is the key quote from this article:
 
@@ -8212,13 +8040,13 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2008/10/08/ms-bi-conference-2
 
 The conference is over, and I am back home. Of course unlike some [other folks](http://blogs.conchango.com/mickhorne/archive/2008/10/06/soiled-briefs-from-seattle-part-1.aspx) who will spend 11 hours flying over Atlantic to get home, I only spent 11 minutes driving over the Lake Washington. Well, it’s time to reflect on the conference, here are some of my thoughts:
 
-1. No doubt, [Project Gemini](#so-what-is-exactly-project-gemini) was the main focus and center of the conference. I was overhearing people talking about it all the time - in the hallways, on escalators, during lunch etc. Both mainstream and blogosphere had plenty of coverage too. Pretty much everybody who stopped to have a chat with me talked about Gemini. I think I have heard the full specter of opinions, from absolute excitement and “ship it now” comments to full dismissal and “you are going to create spreadmart hell” comments (even though Gemini claims completely the opposite – solve the spreadmart hell). Anyway, I think we need some more time for dust to settle. One thing that everybody seems to agree is that underlying technology is very powerful (even though there were almost no details shared on this technology). Amir’s presentation yesterday was fantastic, especially since he pretty much had to repeat the same demo steps as in the keynote (but with 100 million rows instead of 20 million – yet performance was exactly the same – instantaneous). Unfortunately, his presentation won’t be available online, but in 6 weeks everybody will get it on DVD. I am curious to see response from analysts, there were quite a few in the conference, especially from Nigel Pendse.
+1\. No doubt, [Project Gemini](#so-what-is-exactly-project-gemini) was the main focus and center of the conference. I was overhearing people talking about it all the time - in the hallways, on escalators, during lunch etc. Both mainstream and blogosphere had plenty of coverage too. Pretty much everybody who stopped to have a chat with me talked about Gemini. I think I have heard the full specter of opinions, from absolute excitement and “ship it now” comments to full dismissal and “you are going to create spreadmart hell” comments (even though Gemini claims completely the opposite – solve the spreadmart hell). Anyway, I think we need some more time for dust to settle. One thing that everybody seems to agree is that underlying technology is very powerful (even though there were almost no details shared on this technology). Amir’s presentation yesterday was fantastic, especially since he pretty much had to repeat the same demo steps as in the keynote (but with 100 million rows instead of 20 million – yet performance was exactly the same – instantaneous). Unfortunately, his presentation won’t be available online, but in 6 weeks everybody will get it on DVD. I am curious to see response from analysts, there were quite a few in the conference, especially from Nigel Pendse.
 
-2. The technical content was much better this year than during last year BI conference. Pretty much every session I attended was great. The level of content was on par or sometimes even better than what we usually get in PASS and TechEd. (I didn’t go to any session in the “Business Value” track, nor to keynotes except for the first one – I heard not so great opinions about those). But the experience with chalk talks was horrible. The rooms were way too small, and people lined up well in advance to get into chalk talk they wanted, but many of them were not able to, the doors were closed when capacity got filled. I really felt sorry for people who spent lots of money and traveled from far away only to not being able to attend the session they wanted. Of course, all these sessions were recorded, but the whole point of attending the conference is to get into live presentations. So I didn’t even try to get into any of these chalk talks in order to get other people better chance.
+2\. The technical content was much better this year than during last year BI conference. Pretty much every session I attended was great. The level of content was on par or sometimes even better than what we usually get in PASS and TechEd. (I didn’t go to any session in the “Business Value” track, nor to keynotes except for the first one – I heard not so great opinions about those). But the experience with chalk talks was horrible. The rooms were way too small, and people lined up well in advance to get into chalk talk they wanted, but many of them were not able to, the doors were closed when capacity got filled. I really felt sorry for people who spent lots of money and traveled from far away only to not being able to attend the session they wanted. Of course, all these sessions were recorded, but the whole point of attending the conference is to get into live presentations. So I didn’t even try to get into any of these chalk talks in order to get other people better chance.
 
-3. Big thanks for all the people with whom I got a chance to chat. It felt great to get all the “thanks – I read your blog” comments. Correlating number of hits in my blog and number of people with whom I talked – I think I now pretty much know every reader of my blog by name :)
+3\. Big thanks for all the people with whom I got a chance to chat. It felt great to get all the “thanks – I read your blog” comments. Correlating number of hits in my blog and number of people with whom I talked – I think I now pretty much know every reader of my blog by name :)
 
-4. On a more negative side, my chalk talk about MDX Studio today didn’t go well at all. It must have been one of the worst presentations I ever did. People started to take seats in the room an hour before the time, and 30 minutes before the session the room was already completely full. I became very nervous, because I when I saw it – I was afraid that the sessions might not live up to the expectations (after all, people skipped another session just to get seat on mine), and this is exactly what happened. On top of it, the screen in the room was very small, and most people couldn’t even see anything on it, which, of course, didn’t help the session which spent almost all the time in demos. So, while the overall evaluation score for the session was OK and above average, I got some of the comments like “worst session in the conference” :( I apologize for that.
+4\. On a more negative side, my chalk talk about MDX Studio today didn’t go well at all. It must have been one of the worst presentations I ever did. People started to take seats in the room an hour before the time, and 30 minutes before the session the room was already completely full. I became very nervous, because I when I saw it – I was afraid that the sessions might not live up to the expectations (after all, people skipped another session just to get seat on mine), and this is exactly what happened. On top of it, the screen in the room was very small, and most people couldn’t even see anything on it, which, of course, didn’t help the session which spent almost all the time in demos. So, while the overall evaluation score for the session was OK and above average, I got some of the comments like “worst session in the conference” :( I apologize for that.
 
 ---
 
@@ -8244,11 +8072,11 @@ During MS BI Conference 2008 I had a presentation called “Got MDX problems ? M
 
 So the conclusion is that the content was very valuable and useful, and I had all the knowledge, but clearly had a problem with presenting this content and knowledge effectively. Now I needed to drill down into that area – so I went over all the comments trying to correlate them with this low score. This revealed 3 areas that appeared repeatedly through the comments:
 
-1. Some people were not able to make it to the session because the room was too small, and and filled to capacity well before the session started. Few of these people filled the evaluation forms giving low satisfaction scores. So while I feel it is a little unfair to score the session that one didn’t attend, but on the other hand I totally understand their frustration, and they didn’t have any other mechanism to give feedback other than filling the evaluation forms.
+1\. Some people were not able to make it to the session because the room was too small, and and filled to capacity well before the session started. Few of these people filled the evaluation forms giving low satisfaction scores. So while I feel it is a little unfair to score the session that one didn’t attend, but on the other hand I totally understand their frustration, and they didn’t have any other mechanism to give feedback other than filling the evaluation forms.
 
-2. By far the biggest complaint was that the computer screen in the room was too small, and it was difficult or impossible to see what was on it. Pretty much everybody gave this feedback – even people who gave me high scores. And same sentiment was repeated again and again in the comments section of my blog as well.
+2\. By far the biggest complaint was that the computer screen in the room was too small, and it was difficult or impossible to see what was on it. Pretty much everybody gave this feedback – even people who gave me high scores. And same sentiment was repeated again and again in the comments section of my blog as well.
 
-3. Lastly, I did not speak very clearly, so few people struggled not only to see what was on the screen, but also to understand what I was saying.
+3\. Lastly, I did not speak very clearly, so few people struggled not only to see what was on the screen, but also to understand what I was saying.
 
 OK, now I understood the root cause of the problem. But this isn’t enough, with all the talk about “Actionable BI”, the real value will come from taking the corrective action. But how can I correct the three problems outlined above ? I cannot go back in time and change the room and the screen, of course, but what I decided to do was to record screencast of some of the less trivial operations in MDX Studio and publish it. The presentation had 4 parts for it, representing MDX development cycle:
 
@@ -8262,7 +8090,7 @@ Link: [MDX Studio Debug Screencast](http://cid-74f04d1ea28ece4e.skydrive.live.co
 
 The queries used in the screencast:
 
-1.
+1\.
 
 ```
 WITH
@@ -8291,7 +8119,7 @@ SELECT
 FROM [Adventure Works];
 ```
 
-2.
+2\.
 
 ```
 WITH MEMBER [Measures].YOY AS
@@ -8334,7 +8162,7 @@ So this must be the root of all the confusion in documentation and in whitepaper
 
 Analysis Services Stored Procedures Project on Codeplex features [PartitionHealthCheck](http://www.codeplex.com/ASStoredProcedures/Wiki/View.aspx?title=PartitionHealthCheck) function, which shows the overlaps in data id ranges between partitions, but it is no clear what action the user can take when he discovers that the autodetected ranges are not optimal. User doesn’t have direct control over assignments of data ids to dimension members. What this blog entry is going to explore is how to avoid relying on autoslice altogether, and put the precise control over partition slices into the hands of the user.
 
-### Almost related attributes
+#### Almost related attributes
 
 First scenario to consider is what I call “almost related attributes”. I.e. we have attributes, which are not truly related to each other, but, on the other hand are not completely unrelated. Examples of such attributes are Zip code to State – it is almost many to one, but sometimes there are Zip codes which cross State boundaries. Another example is Week to Year. Year mostly contains 52 weeks, but the weeks at the beginning and end of year can cross to previous or next year.
 
@@ -8406,7 +8234,7 @@ WHERE
 
 Now only touches 2004 partition.
 
-### Related attributes
+#### Related attributes
 
 So far we considered “almost related attributes”, as for truly related attributes one may think there is no problem. But in fact, in Adventure Works 2008, Calendar Week 2004 is defined as related to Calendar Year. So why when we sliced on [Date].[Calendar Week].&[17]&[2004] it didn’t decode the year ? If we run coordinate decoding in MDX Studio, it does properly show ‘CY 2004’ being decoded. The problem here lies in the fact that FE does coordinate decoding lazily, only if it really needs to. This makes sense – otherwise there will be a lot of time spent decoding attributes that nobody needs. So in our query, FE noticed that there were no calculations looking at Calendar Year’s CurrentMember, and it left it non decoded, as showed by verbose data in profiler in MDX Studio:
 
@@ -8419,15 +8247,15 @@ Dimension 9 [Date] (0 0 0 0 0 0 0 0 0 0 52 0 0 0 0 0 0 0 0 0 0)
 
 But in this case, it looks like SE could benefit from attribute decoding on query subcube – this could be useful performance optimization.
 
-### What about multiple attributes
+#### What about multiple attributes
 
 We now successfully dealt with Calendar Week attribute, but Date dimension contains plenty of other attributes. If their Data IDs are as messed up as with Calendar Week – we need to do something about them. Unfortunately here we run into unintentional, yet very unfortunate limitation of Analysis Services. It is impossible to set partition slice by multiple attributes if at least one of them is a set and not a single member (which is the only useful case for us !). This limitation stems from unfortunate combination of few different factors:
 
-1. Sets used in partition slice have to comply with limitations of SetToStr(…, CONSTRAINED) (see [documentation](http://msdn.microsoft.com/en-us/library/microsoft.analysisservices.partition.slice(ide).aspx)). There is a good reason for that – partition slices are computed when cube is not really ready for querying, so putting just any MDX set could trigger FE wanting to get data from the cube, which is not yet ready with unpredictable results.
+1\. Sets used in partition slice have to comply with limitations of SetToStr(…, CONSTRAINED) (see [documentation](http://msdn.microsoft.com/en-us/library/microsoft.analysisservices.partition.slice(ide).aspx)). There is a good reason for that – partition slices are computed when cube is not really ready for querying, so putting just any MDX set could trigger FE wanting to get data from the cube, which is not yet ready with unpredictable results.
 
-2. SetToStr(…, CONSTRAINED) doesn’t allow crossjoin of sets using neither CrossJoin function, nor \* operator, no tuple-like form – i.e. it is not possible to specify crossjoin
+2\. SetToStr(…, CONSTRAINED) doesn’t allow crossjoin of sets using neither CrossJoin function, nor \* operator, no tuple-like form – i.e. it is not possible to specify crossjoin
 
-3. While it is possible to specify set of tuples for SetToStr(…, CONSTRAINED), it still doesn’t help, since FE is not capable of building a subcube out of set of tuples (instead it immediatelly resorts to dreaded arbitrary shaped form).
+3\. While it is possible to specify set of tuples for SetToStr(…, CONSTRAINED), it still doesn’t help, since FE is not capable of building a subcube out of set of tuples (instead it immediatelly resorts to dreaded arbitrary shaped form).
 
 It would be useful if any one of these limitations was relaxed – because it would enable true great control over partition slices in non-trivial cubes.
 
@@ -8451,7 +8279,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2008/10/22/optimizing-mdx-agg
 
 One of the most significant changes in Analysis Services 2008 was improving performance of MDX queries and calculations. In particular, query optimizer can choose block (a.k.a. subspace) computation mode in query plan more often than in AS2005, and usually using block/subspace computation mode brings performance orders of magnitude better than without it. However, even in AS2008, query optimizer is not always capable of using block mode. The “[Performance Improvements for MDX in SQL Server 2008 Analysis Services](http://msdn.microsoft.com/en-us/library/bb934106.aspx)” whitepaper documents which MDX constructs are optimized and which not, and [MDX Studio](http://www.mdxstudio.com) automates process of analyzing MDX and figuring out which fragments are not optimized, and offers advice how to optimize them. In this article we will cover techniques related to the optimization of aggregation functions in MDX, i.e. Sum, Min, Max, Aggregate and (in AS2008) Avg. All examples were done on AS2008 version of Adventure Works (some of these techniques will work with AS2005, but others won’t).
 
-### 1. Aggregating over Filter
+#### 1\. Aggregating over Filter
 
 Scenario: We want to compute average sales for the products which increased its sales since same date last month. The normal approach is to use Filter function to determine which products grew their sales, and then apply Avg to the resulting set. Now applying this to every day in the Year 2003, we will get
 
@@ -8507,7 +8335,7 @@ FROM [Adventure Works];
 
 Now it executes in mere 200 ms, and number of cells calculated is 365 – exactly the same number as number of cells in the result – which is the best theoretical value we can get !
 
-### 2. Aggregating over NonEmpty
+#### 2\. Aggregating over NonEmpty
 
 Scenario: Compute average sales for all products. The solution is straightforward:
 
@@ -8547,13 +8375,13 @@ FROM [Adventure Works];
 
 This turns out to be a big mistake. The execution time jumps 18-fold to 1 sec 796 ms, and the all the perfmon counters jump as well, with number of SE queries going to 1189 from 1. I have written about this [before](#mdx-nonempty-exists-and-evil-nonemptycrossjoin), but it is worthwhile to reiterate. Unfortunately, this kind of wrong advice “reduce the space with NonEmpty before applying computation” is a popular myth. I see it mentioned in various presentations, and it even shows up in otherwise good “[MDX Performance Hints](http://www.sqlserveranalysisservices.com/OLAPPapers/MDX%20Performance%20Hintsv2.htm)” document. The irony is that the tip which is supposed to improve performance, actually makes it worse. The reason here is twofold:
 
-1) Since NonEmpty is used inside calculated member, it will be computed every time this calculated member is invoked. No block mode. Each call to NonEmpty triggers at least one SE query. This is why we see so many SE queries in perfmon – one for every cell which uses AvgProductSales calculated member.
+1\) Since NonEmpty is used inside calculated member, it will be computed every time this calculated member is invoked. No block mode. Each call to NonEmpty triggers at least one SE query. This is why we see so many SE queries in perfmon – one for every cell which uses AvgProductSales calculated member.
 
-2) The result of NonEmpty could be a set of any shape and form. It is very difficult for Avg to work with such unpredictable sets. In our example we got lucky, that since we only had single hierarchy inside NonEmpty – we didn’t end up with arbitrary shape set – otherwise performance would’ve been even worse.
+2\) The result of NonEmpty could be a set of any shape and form. It is very difficult for Avg to work with such unpredictable sets. In our example we got lucky, that since we only had single hierarchy inside NonEmpty – we didn’t end up with arbitrary shape set – otherwise performance would’ve been even worse.
 
 So the guidance is to never use NonEmpty inside calculations, but it is OK to use NonEmpty while building axes or named sets – because then it will be only called once and not for every cell.
 
-### 3. Aggregating over Union
+#### 3\. Aggregating over Union
 
 Scenario: Running sum by day. Typical and very sensible approach to this problem is to call Sum over all the preceding days. Assuming that our calculation will only ever be called on Date attribute (this is easy to ensure with SCOPE assignment, but for simplicity I will put it here as regular calculated member):
 
@@ -8640,11 +8468,11 @@ FROM [Adventure Works];
 
 This gives better runtime of 280 ms, on bigger cubes the difference will be more significant.
 
-### 4. Aggregating over Exists or CrossJoin ?
+#### 4\. Aggregating over Exists or CrossJoin ?
 
 To be written when I get more time.
 
-### 5. Aggregting over Descendants or EXISTING ?
+#### 5\. Aggregting over Descendants or EXISTING ?
 
 To be written when I get more time.
 
@@ -8861,7 +8689,7 @@ So this is an interesting approach, how could we add this capability to existing
 
 Let’s take few examples from Adventure Works 2008 cube to demonstrate this approach in action:
 
-1. Filtering on named set.
+1\. Filtering on named set.
 
 In this example, we want to limit analysis to the top 50 customers. Fortunately, Adventure Works cube already has named set defined inside MDX Script which defines these customers. So, our CREATE SUBCUBE will be fairly simple:
 
@@ -8886,7 +8714,7 @@ Caption is MDX: false
 
 This action now works fine inside cube browser – once executed, the current view needs to be refreshed (OWC doesn’t do it automatically after action execution) to reflect the currently set filter. The action will work in any client tool which properly supports statement actions. Unfortunately, it seems like Excel 2007 is not such a tool – I wasn’t able to get statement actions to work in it.
 
-2. Filtering on multiple dimensions.
+2\. Filtering on multiple dimensions.
 
 Of course the custom filters don’t have to be on single attribute, hierarchy or dimension – they can employ any combination of those. In this example, we want to filter on transactions performed by customers with low income, but on high priced products, perhaps this segment is susceptible for fraud.
 
@@ -8916,7 +8744,7 @@ Caption       : Potential Fraud
 Caption is MDX: false
 ```
 
-3. Dynamic (context dependant) filters
+3\. Dynamic (context dependant) filters
 
 So far we only explored static filters – i.e. they always defined the same subspace, regardless of the position in the cube. This is how all Omniture custom segments work. However, MDX is, of course more powerful than that ! Action expression is called expression for a reason – it doesn’t have to return the constant string all the time. Let’s say we want to build a filter which will return last 3 months starting with the current month. In MDX we can do this easily using range set operator over Lag. The action target this time will be members of the Month attribute – because it only makes sense to count 3 months back if we are at granularity of Month (or if we are below it – so we could also define similar action over Days as well). The client tool will send the current Month coordinate, and it can be used inside MDX by referring to CurrentMember in the Month hierarchy. With some simple string concatenations (which unfortunately are always required to make dynamic action) we will get the following for action expression:
 
@@ -8940,7 +8768,7 @@ Caption       : Last 3 Months
 Caption is MDX: false
 ```
 
-4. Arbitrary complex filters
+4\. Arbitrary complex filters
 
 So far every filter we have discussed – was theoretically possible to define using standard slicer UI in client tools. That’s because every condition we put was either on single hierarchy or when it was on multiple hierarchies, they were combined using AND logic, i.e. using CrossJoin operator. But custom filters can be arbitrary complex – they can include any condition logic, combination of AND, OR, NOT, XOR and other logical operators. The good news are that even though it is usually impossible to set such complex filters in standard UI, it is totally possible with custom CREATE SUBCUBE statement. Let’s take the following example: We want to define a segment of customers with family. Definition of family means that either customer is married, or he has children. Customer dimension has the Marital Status attribute – so this will give us married or not information, and Customer dimension also has Number of Children attribute – everything which is not 0 – counts as having children – in MDX this can be easily coded with set unary operator "-". Now we need to figure out how to implement OR logic condition with sets – the answer is to use Union operator. We will union married customers no matter how many children they have, and customers with children no matter what their marital status is. Of course, there will be big overlap between these two sets, but CREATE SUBCUBE is going to do the right thing – it guarantees that there will be no double counting even if the set used to define it has duplicates.
 
@@ -8954,7 +8782,7 @@ ON 0 FROM [Adventure Works])
 
 The resulting union set has interesting shape – it cannot be represented as pure crossjoin of attribute hierarchies. Such sets are nicknamed “arbitrary shaped sets” in Analysis Services, because they represent shapes of arbitrary complexity. Analysis Services in general doesn’t like arbitrary shaped sets, and there are often performance issues when using them, but if the business requirement calls for them – they can be used and will work correctly, although not most efficiently.
 
-5. Clearing up
+5\. Clearing up
 
 And, of course, we also need to provide a way for the user to remove whatever filter he had set. This is done with [DROP SUBCUBE](http://technet.microsoft.com/en-us/library/ms145975.aspx) command, so we need to provision one more action to clear things up.
 
@@ -8980,9 +8808,9 @@ There were not very many changes to MDX syntax in AS2008, and Vidas Matelis desc
 
 To understand this, we need to understand what CREATE SUBCUBE does. It really does two things:
 
-1. Implicit Exists between the set in CREATE SUBCUBE and query axis, query named sets including top level set functions (for more details see blog "[Slicer and axis interaction in MDX Part 2 - Implicit Exists](#slicer-and-axis-interaction-in-mdx-part-2---implicit-exists)" – even though it talks about WHERE clause, everything from that entry equally applies to subselects and CREATE SUBCUBE as well)
+1\. Implicit Exists between the set in CREATE SUBCUBE and query axis, query named sets including top level set functions (for more details see blog "[Slicer and axis interaction in MDX Part 2 - Implicit Exists](#slicer-and-axis-interaction-in-mdx-part-2---implicit-exists)" – even though it talks about WHERE clause, everything from that entry equally applies to subselects and CREATE SUBCUBE as well)
 
-2. Applies visual totals to the values of physical measures even within expressions if there are no coordinate overwrites.
+2\. Applies visual totals to the values of physical measures even within expressions if there are no coordinate overwrites.
 
 Let’s look into this deeper. Consider the following example:
 
@@ -9056,6 +8884,7 @@ The time allowed to cover the following subjects:
 - Storage Engine query plan
 - Storage Engine cache
 - Formula Engine query plan
+  - Block mode
 - Formula Engine cache
 - Sets
 
@@ -9093,11 +8922,11 @@ And then a year ago, I decided to do something else. So from last February, I jo
 
 Some of the legacies which still are relevant:
 
-- This blog: [http://sqlblog.com/blogs/mosha/](http://sqlblog.com/blogs/mosha/). Most of the questions I get (which I still get daily) can be answered by one of the posts I made in the past 5 years.
+\- This blog: [http://sqlblog.com/blogs/mosha/](http://sqlblog.com/blogs/mosha/). Most of the questions I get (which I still get daily) can be answered by one of the posts I made in the past 5 years.
 
-- MDX Studio: [http://www.ssas-info.com/forum/3-mdx-studio](http://www.ssas-info.com/forum/3-mdx-studio). Last release currently is 0.4.14, and can be downloaded from [http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/MDXStudio/v0.4.14?sa=694070447](http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/MDXStudio/v0.4.14?sa=694070447)
+\- MDX Studio: [http://www.ssas-info.com/forum/3-mdx-studio](http://www.ssas-info.com/forum/3-mdx-studio). Last release currently is 0.4.14, and can be downloaded from [http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/MDXStudio/v0.4.14?sa=694070447](http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/MDXStudio/v0.4.14?sa=694070447)
 
-- Materials from the "Deep dive to MDX" presentation at SQL PASS 2008: [http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/Deep%20Dive%20to%20MDX](http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/Deep%20Dive%20to%20MDX).
+\- Materials from the "Deep dive to MDX" presentation at SQL PASS 2008: [http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/Deep%20Dive%20to%20MDX](http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/Deep%20Dive%20to%20MDX).
 
 Thanks and good bye.
 
