@@ -1353,6 +1353,16 @@ records = [
         "added": "2017-03-24"
     },
     {
+        "id": "pasumansky2009mdx",
+        "year": 2009,
+        "authors": ["Pasumansky"],
+        "title": "Microsoft OLAP by Mosha Pasumansky",
+        "externalUrl": "https://web.archive.org/web/2010/http://sqlblog.com/blogs/mosha/default.aspx",
+        "journal": "Blog",
+        "added": "2026-12-13",
+        "file": "md"
+    },
+    {
         "id": "perez2009sparql",
         "year": 2009,
         "authors": ["Pérez", "Arenas", "Gutierrez"],
