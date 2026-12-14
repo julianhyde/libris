@@ -25,7 +25,7 @@ spec = importlib.util.spec_from_file_location('g', gen)
 g = importlib.util.module_from_spec(spec); sys.argv = ['x']; spec.loader.exec_module(g)
 page = BeautifulSoup(g.markdown_page(open(md).read(), 't'), 'html.parser')
 for a in page.find_all('a'):
-    if a.get_text().startswith('Image: '):
+    if a.get_text().startswith('Image not archived: '):
         a.decompose()
 # split rendered page into posts by h2
 rendered = {}

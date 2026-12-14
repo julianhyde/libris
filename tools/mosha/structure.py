@@ -44,7 +44,7 @@ def count_orig(c):
         elif n == 'a' and t.get('href'):
             k['link'] += 1
         elif n == 'img' and t.get('src'):
-            k['link'] += 1
+            k['img'] += 1
         elif n == 'li':
             k['li'] += 1
         elif n in ('sub', 'sup'):
@@ -61,6 +61,9 @@ def count_new(els):
                 k['bold'] += 1
             elif n == 'em' and not t.find_parent('em'):
                 k['ital'] += 1
+            elif n == 'img' or (n == 'a' and t.get_text().startswith(
+                    'Image not archived: ')):
+                k['img'] += 1
             elif n == 'a':
                 k['link'] += 1
             elif n == 'li':

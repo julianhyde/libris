@@ -17,7 +17,7 @@
 """Convert archived sqlblog.com pages of Mosha Pasumansky's blog to one
 Markdown file.
 
-Usage: convert.py [--fix] RAW_DIR OUT_MD
+Usage: convert.py [--fix] RAW_DIR IMAGE_DIR OUT_MD
 
 This converter lives only on the 'mosha' branch; main has its output,
 src/pasumansky2009mdx.md and src/pasumansky2009mdx.orig.md.
@@ -30,6 +30,14 @@ each raw snapshot from
   https://web.archive.org/web/<timestamp>id_/<url>
 The 2004-2006 posts were first published at sqljunkies.com/WebLog/mosha;
 SQLJUNKIES below maps those old URLs to posts.
+
+IMAGE_DIR, src/pasumansky2009mdx, holds the posts' images, each named
+as the last part of its URL, from
+  https://web.archive.org/web/2010id_/<url>
+or, if that is not an image, from a capture that the CDX API lists.
+The Markdown refers to an image there as pasumansky2009mdx/<name>; an
+image that is not there, because the Wayback Machine did not archive
+it, becomes a link to its URL.
 
 Without --fix, the output is faithful to the pages, mistakes and all
 (pasumansky2009mdx.orig.md). With --fix, apply_fixes corrects mistakes
@@ -102,6 +110,8 @@ SQLJUNKIES = {
         'mdx-is-like-chess-are-you-ready-to-play-against-grandmaster',
 }
 stats = Counter()
+# The directory of archived images; see main.
+IMAGES = None
 
 
 def md_escape(s):
@@ -341,17 +351,24 @@ class Converter:
             href = c.get('href')
             if not href or not text:
                 return text
-            if c.find('img') and not c.get_text().strip():
-                # a linked image; Markdown links cannot nest
+            if text.startswith('[Image not archived'):
+                # Markdown links cannot nest
                 return f'{text} ([link]({self.link(href)}))'
             return f'[{text}]({self.link(href)})'
         if n == 'img':
             src = c.get('src')
             if not src:
                 return ''
-            stats['images'] += 1
-            alt = (c.get('alt') or c.get('title') or 'image').strip()
-            return f'[Image: {alt}]({clean_url(src).replace(" ", "%20")})'
+            url = clean_url(src).replace(' ', '%20')
+            alt = md_escape((c.get('alt') or c.get('title') or '').strip())
+            name = urllib.parse.unquote(url.rsplit('/', 1)[-1])
+            if IMAGES and os.path.isfile(os.path.join(IMAGES, name)):
+                stats['images'] += 1
+                local = urllib.parse.quote(
+                    f'{os.path.basename(IMAGES)}/{name}')
+                return f'![{alt}]({local})'
+            stats['images not archived'] += 1
+            return f'[Image not archived: {alt or "image"}]({url})'
         if n in ('b', 'strong'):
             return self.wrap(c, '**')
         if n in ('i', 'em'):
@@ -620,8 +637,10 @@ def parse(path):
 
 
 def main():
+    global IMAGES
     fix = '--fix' in sys.argv
-    raw, out = [a for a in sys.argv[1:] if a != '--fix']
+    raw, IMAGES, out = [a for a in sys.argv[1:] if a != '--fix']
+    IMAGES = os.path.normpath(IMAGES)
     posts = [parse(os.path.join(raw, f))
              for f in sorted(os.listdir(raw)) if f.endswith('.aspx')]
     posts.sort(key=lambda p: (p['date'], p['time']))
@@ -643,7 +662,9 @@ def main():
              'recovered from the Internet Archive\'s Wayback Machine. '
              'Comments are not included. Links between posts point to '
              'sections of this file; other links are as in the original '
-             'and many are now dead. Images are given as links.'
+             'and many are now dead. Images are copies from the Wayback '
+             'Machine; those it did not archive are links to where they '
+             'were.'
              + (' This version corrects mistakes in the original pages; '
                 'pasumansky2009mdx.orig.md is faithful to them.'
                 if fix else ''), '',
