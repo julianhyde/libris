@@ -25,7 +25,7 @@ the reference for the record fields and command-line options.
 | --- | --- | --- | --- |
 | `site/index.html` | The generated page | yes | yes |
 | `site/cache/` | The PDFs, named `<id>.pdf`, and pages rendered from sources | **no** | yes |
-| `src/` | Sources: works kept as Markdown, named `<id>.md` | yes | no |
+| `src/` | Sources: works kept as Markdown, named `<id>.md`, and their images, in `<id>/` | yes | no |
 | `generate.py` | The database (the `records` list) and the page generator | yes | no |
 | `.claude/skills/add-paper/` | Claude skill that adds a paper | yes | no |
 | `hooks/pre-commit` | Runs `./generate.py --check` | yes | no |
@@ -53,6 +53,11 @@ renders each source to `site/cache/<id>.html`, a standalone page, because
 the web server does not serve Markdown. Edit the `.md`, never the
 `.html`.
 
+A source's images and other files go in `src/<id>/`, and the Markdown
+refers to them relatively, as `![alt](<id>/name.png)`. `./generate.py`
+copies them to `site/cache/<id>/`, so the links work both in the
+rendered page and when browsing `src/` on GitHub.
+
 A source may also have a faithful copy, `src/<id>.orig.md`, that
 reproduces the original exactly, mistakes and all; `src/<id>.md` is
 then that copy with the mistakes corrected, and is what is rendered.
@@ -68,7 +73,7 @@ header.
 The renderer, in `generate.py`, handles only the Markdown that
 sources use: headings (which get GitHub-style ids, so links such as
 `[x](#some-heading)` work), paragraphs, hard line breaks, fenced code,
-block quotes, lists, tables, rules, links, code spans, `**bold**`,
+block quotes, lists, tables, rules, links, images, code spans, `**bold**`,
 `_italics_` (`*italics*` inside a word), `~~strikethrough~~`, `<sub>`,
 `<sup>`, `<br>` and backslash escapes. Escape a literal `*`, `_`, `` ` ``,
 `~` or `<` in prose with a backslash.

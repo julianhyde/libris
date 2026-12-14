@@ -1,6 +1,6 @@
 # Microsoft OLAP by Mosha Pasumansky
 
-All 118 posts from Mosha Pasumansky's blog <http://sqlblog.com/blogs/mosha/>, November 2004 to December 2009, recovered from the Internet Archive's Wayback Machine. Comments are not included. Links between posts point to sections of this file; other links are as in the original and many are now dead. Images are given as links. This version corrects mistakes in the original pages; pasumansky2009mdx.orig.md is faithful to them.
+All 118 posts from Mosha Pasumansky's blog <http://sqlblog.com/blogs/mosha/>, November 2004 to December 2009, recovered from the Internet Archive's Wayback Machine. Comments are not included. Links between posts point to sections of this file; other links are as in the original and many are now dead. Images are copies from the Wayback Machine; those it did not archive are links to where they were. This version corrects mistakes in the original pages; pasumansky2009mdx.orig.md is faithful to them.
 
 ## Contents
 
@@ -298,7 +298,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2004/11/21/rex-java-olap-brow
 
 Recently, while reading postings in the [microsoft.public.sqlserver.olap](http://groups.google.com/groups?q=microsoft.public.sqlserver.olap&hl=en) newsgroup, I saw few postings from Igor Mekterovic about new free OLAP browser called REX. REX stands for waRehouse EXplorer (this is quite an unorthodox abbreviation) and it is Java application which connects to OLAP Server through XMLA. I added it to my list of products which work with Analysis Services at [http://www.mosha.com/msolap/util.htm](http://www.mosha.com/msolap/util.htm) (there are over 80 now in the list!) and when I had some time, I went to REX's web site [http://i.zpm.fer.hr/rex/](http://i.zpm.fer.hr/rex/) and downloaded it. REX is free, but is distributed as collection of .jar files - without source code. REX claims to support XMLA 1.1 and was tested against XMLA SDK, so I was really interested to get it working against Yukon, i.e. Analysis Services 2005. Unfortunatelly, I wasn't able to get it working - and I didn't debug Yukon too far to find out why. From the web page description, it appears that one of the strongest features it has - is built-in MDX editor, and REX allows to work interactively with the results of hand-written MDX queries. This feature is certainly oriented not towards end users, but towards developers, and it sounds pretty cool. Other products (such as OWC) also allow injection of MDX SELECT queries, and try to be able to work with the result, but they impose some strong restrictions on what can be done inside SELECT (for example OWC doesn't allow query calculated members, i.e. WITH clause). It would be interesting to find whether REX is less restrictive then that, certainly MDX pane plays big role in the UI screenshots. Tom Chester will probably be very happy to see this feature - he dedicated whole [article](http://www.tomchester.net/articlesdownloads/whyselect.html) to explain importance of it :) The REX's web site has few screenshots - here is more traditional one - browsing Foodmart 2000:
 
-[Image: image](http://i.zpm.fer.hr/rex/v0.1/screen5.jpg)
+[Image not archived: image](http://i.zpm.fer.hr/rex/v0.1/screen5.jpg)
 
 ---
 
@@ -309,7 +309,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2004/11/27/analysis-services-
 
 There is a lot of resources about Microsoft Analysis Services. There are literaly hundrends of Web pages available (see [http://www.mosha.com/msolap](http://www.mosha.com/msolap)), there are dozens of books written ([http://www.mosha.com/msolap/books.htm](http://www.mosha.com/msolap/books.htm)) etc. They cover all the possible subjects about Analysis Services but one - how does the engine works internally. Such information is very scarce and difficult to find. We, as a product team, occasionally give presentations about Analysis Services internals, but the content of those presentations isn't usually publicaly available. So I was surprised to discover several presentations from TechEd 2002 on [www.only4gurus.com](http://www.only4gurus.com/), and one of them is called “[Analysis Services: Server Internals](http://www.only4gurus.com/v3/download.asp?ID=107)”. This presentation was originally prepared by my old-time friend and colleague - Sasha (Alexander) Berger together with Richard Tkachuk, and later used by Tom Conlon. To understand the context of the presentation, let's take a look at one of the first slides - supersimplified architecture of Analysis Services engine:
 
-[Image: image](http://www.mosha.com/msolap/images/as2karch.gif)
+![](pasumansky2009mdx/as2karch.gif)
 
 Sasha Berger is an architect and development lead for the Storage Engine component, so naturally presentation deals with the such storage engine concepts as aggregations, on-disk record layout, indexing schemes, dimensions structure, processing, memory management, partitions, distinct count etc, but it doesn't talk about MDX, query optimizer and other aspects of Formula Engine component (the one that I am responsible for). Lastly, the relevance of this presentation to Analysis Services 2005 varies. Dimensions architecture was greatly changed in Yukon, to account for attribute based UDM, but also to enable even more scalable dimension architecture by not requiring the entire dimension to be loaded into server memory. But partitions and indexing still have a lot of in common with Analysis Services 2000, and many slides which talk about map etc would still be applicable.
 
@@ -348,7 +348,7 @@ would become
 
 Finally, below is the sample screenshot of how it would look like:
 
-[Image: image](http://www.mosha.com/msolap/images/kpiviewer.jpg)
+![](pasumansky2009mdx/kpiviewer.jpg)
 
 ---
 
@@ -359,7 +359,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2004/12/07/marrying-chartspac
 
 Chris Harrington is a true beleiver in power of XML for Analysis standard (check out some of his quotes in this recent [article](http://esj.com/business_intelligence/article.aspx?EditorialsID=7377) in Enterprise Systems). He was early adopter of this technology, and he started a [blog](http://www.activeinterface.com/thinolap.html) in 2003 about all kinds of interesting things that are possible with XMLA - like [generating PowerPoint presentations from XMLA](http://www.activeinterface.com/b2003_4_12.html). Last month, Chris resurrected the blog, but unfortunatelly there is no RSS feed for it - so it is somewhat hard to keep up with the recent changes. So when I checked out what's new there today, I was blown away by the latest entry - “[FLEXpart: Flexible OLAP charting with XMLA and OWC](http://www.activeinterface.com/b2004_12_2.html)”. The idea is so simple, yet so powerful - to feed the XML from the XMLA response to the Office's ChartSpace component - to generate OLAP charts either in IE on the client or in ASP page server side. This is just such a great proof that XMLA is the right choice for the system interopbility because of its reliance on XML. Such integration between the two different components - Office Charts and Analysis Services would've been much more difficult (althouth not impossible as proved by [Richard Lees](http://www.thinslicer.com/)) without XML. Here is how the sample screenshot looks like:
 
-[Image: image](http://www.activeinterface.com/img/flexpart-ddrk.gif)
+![](pasumansky2009mdx/flexpart-ddrk.gif)
 
 ---
 
@@ -418,7 +418,7 @@ MDX provides several functions for computing linear regression, however those fu
 
 Let's try to understand what this means. The idea is simple, really. In order to compute the coefficients _a_ and _b_ (also known as "slope" and "intercept" of the regression), the algorithm needs set of points - { (x<sub>1</sub> y<sub>1</sub>), (x<sub>2</sub> y<sub>2</sub>), ... (x<sub>k</sub> y<sub>k</sub>) }. LinReg*xxx* functions produce this set of points by saying that applying «Y-Numeric Expression» to the «Set» produces values for y<sub>1</sub>, y<sub>2</sub> ... y<sub>k</sub> and that applying «Y-Numeric Expression» to the «Set» produces values for x<sub>1</sub>, x<sub>2</sub> ... x<sub>k</sub>. Let's take concrete example: In the Foodmart sample database, in the cube sales, we have data for Store Sales measure in 1997, and we would like to forecast Store Sales in 1998 using linear regression. The graph for Store Sales over time in 1997 looks like following:
 
-[Image: image](http://www.mosha.com/msolap/images/linreg1.gif)
+![](pasumansky2009mdx/linreg1.gif)
 
 So let's see how to model those (x,y) coordinates in MDX. The expression for y<sub>1</sub>, y<sub>2</sub> ... y<sub>k</sub> is trivial - we will just use [Measures].[Store Sales]. But what expression to use for the x<sub>1</sub>, x<sub>2</sub> ... x<sub>k</sub>? Basically, we want to put months on the axis X using following translation: 1997.Q1.January - 1, 1997.Q1.February - 2 etc. This can be achieved through various ways. One way, is to define a member property on the Month level which will do the mapping. Then the expression will become (assuming that XPosition is the name of that member property)
 
@@ -454,7 +454,7 @@ LinRegPoint(
   Rank(Time.CurrentMember, Time.CurrentMember.Level.MEMBERS))
 ```
 
-[Image: image](http://www.mosha.com/msolap/images/linregcm.JPG)
+![](pasumansky2009mdx/linregcm.JPG)
 
 If we now will browse the cube and put [Store Sales] together with [Store Sales Forecasted] - we will see that while [Store Sales] doesn't have any data in 1998, [Store Sales Forecast] does ! However, there is a problem. The cells for ([Store Sales Forecast], [1997]) and ([Store Sales Forecast], [1998]) contain -1.#IND instead of data. The reason for that is simple - the set over which we compute linear regression uses [Time].CurrentMember.Level, so when we are looking at 1997 or 1998 - it will resolve to the Year level. And Descendants([Time].[1997], [Time].[Year]) will return a single member 1997 - indeed we only have one year with data. But, it is impossible to compute linear regression using a single point, at least two points are needed, and when only a single point is used, formula of least-square method will generate division by zero, which gets formatted as -1.#IND. Of course, it is possible to workaround this problem by testing whether we are at the year level, or whether set has a single element etc. But let's look at this problem differently. Why are we calculating forecasted sales at all levels of the Time dimension ? Shouldn't we forecast it at the lowest level only, and then let it aggregate to the higher levels ? Additional issue with the calculated measure that we created is that it hardcoded forecasting on Store Sales. What if we want to forecast on other measures - like Unit Sales, or even on calculated measures like Profit. The right solution to all those problems is to define forecasting calculation not as calculated member, but as cell calculation. Cell calculations are defined on the cells without creating new coordinate and they aggregate up by using measure aggregation function. So let's add to the Sales cube the Category dimension which conveniently have members such as "ACTUAL" and "FORECAST". Category dimension doesn't have join with fact table "sales_fact_1997", so we can create a view on top of it, adding constant field category_id which always joins to the "ACTUAL" member in the Category dimension, i.e.
 
@@ -484,7 +484,7 @@ LinRegPoint(
 
 So what happens now when we position ourselves on cell ([Store Sales], [FORECAST], [1998]) - it gets aggregated from the months in 1998, each one of which is predicted using linear regression forecasting. The result graph will look like following:
 
-[Image: image](http://www.mosha.com/msolap/images/linreg2.gif)
+![](pasumansky2009mdx/linreg2.gif)
 
 ---
 
@@ -662,13 +662,13 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2005/02/04/olap-and-gis-analy
 
 Ever wanted to get the data from your Analysis Services cube into the geographic map. It is actually easier then you think. There is a little publicized free [OLAP AddIn for Microsoft MapPoint](http://www.microsoft.com/downloads/details.aspx?familyid=e22fe181-1d5f-4bbd-9e39-825a74fb1788&displaylang=en) which allows you to do exactly that. The way this AddIn works is it contains a wizard which builds MDX query behind the scenes, send it to the cube, and then uses standard MapPoint mechanism to map tabular resultset into the map. There are few interesting things on the way though. First wizard screen lets you to choose a measure, and the second screen asks for the geographic dimension which will map into the map.
 
-[Image: image](http://www.mosha.com/msolap/images/mapinfow1.JPG) [Image: image](http://www.mosha.com/msolap/images/mapinfow2.JPG)
+![](pasumansky2009mdx/mapinfow1.JPG) ![](pasumansky2009mdx/mapinfow2.JPG)
 
 In this scenario we connect to the Foodmart 2000 database, Sales cube. Note that only hierarchy levels which have geographical information are shown - i.e. Country, State, City etc, but not other dimensions. This is done through the magic of the "Show only Geographic dimensions" checkbox. How does it do it ? I actually don't know the answer, but I like to believe that the Wizard is looking into LEVEL_TYPE column inside MDSCHEMA_LEVELS rowset. There are many different level types that can be set, and some of them are important to MDX operations (for example all Time related types are used in YTD, QTD etc; Account types are important for Account Intelligence, Currency types are important for Currentcy Conversion Wizard etc) - but there are some types which Analysis Services itself doesn't take advantage of - for example all the Geographical types. We have always said, that it is up to application to make itself more intelligent by using this kind of metadata hint, and MapPoint is great example of application which should take advantage of it.
 
 Below is the example of how the results look like after running through wizard. I have chosen to show Store Sales by Customer City comparing sales in 1997 and 1998 in the form of sized pie charts. I.e. bigger the pie - bigger store sales were in that city. Two colors depict two different years. Anybody familiar with Foodmart's data, will notice how sales in Canada have single color - this is, of course, because Foodmart models scenario where in 1997 Foodmart was selling only in USA, but in 1998 expanded into Canada and Mexico :)
 
-[Image: image](http://www.mosha.com/msolap/images/mapinfo.JPG)
+![](pasumansky2009mdx/mapinfo.JPG)
 
 The free OLAP AddIn for MapInfo can be downloaded from here: [http://www.microsoft.com/downloads/details.aspx?familyid=e22fe181-1d5f-4bbd-9e39-825a74fb1788&displaylang=en](http://www.microsoft.com/downloads/details.aspx?familyid=e22fe181-1d5f-4bbd-9e39-825a74fb1788&displaylang=en)
 
@@ -807,7 +807,7 @@ Aggregate(Ogranization.CurrentMember.Children, Val(Ogranization.CurrentMember.Pr
 
 Where Weight is defined as member property of the Organization which holds the value of percentage of ownership to the parent. In Analysis Services 2005 this can be done natively. What we have done is to extend the notion of unary operators. Previously, unary operator could have been only one of the following: +, -, \*, / and \~. In Analysis Services 2005, it is possible to put inside unary operator any numeric value, which will interpreted as weight to multiple by before aggregating up. Typically this will be a number between 0 and 1, but it doesn't have to. Now, the unary operator “+” is just a private case of weight “1”, unary operator “-” private case of weight “-1”, and unary operator “\~” is private case of weight “0”. Sample database Adventure Works has example of weights as unary operators on the Organization dimension. Take a look how nice they look in UI, you don't really even need to browse unary operators binding, because UI is smart enough to automatically show the weights right next to the icon.
 
-[Image: image](http://www.mosha.com/msolap/images/uop_weights.png)
+[Image not archived: image](http://www.mosha.com/msolap/images/uop_weights.png)
 
 ---
 
@@ -1028,7 +1028,7 @@ The whitepaper can be found here: [https://www.sdn.sap.com/irj/servlet/prt/porta
 
 As an example, here are two screenshots of the hierarchy tree, first is the original hierarchy in BW and the second one - the migrated hierarchy in Analysis Manager.
 
-[Image: image](http://www.mosha.com/msolap/images/sap_hierarchy_bw.png)[Image: image](http://www.mosha.com/msolap/images/sap_hierarchy_as.png)
+![](pasumansky2009mdx/sap_hierarchy_bw.png)![](pasumansky2009mdx/sap_hierarchy_as.png)
 
 ---
 
@@ -1916,7 +1916,7 @@ SELECT Descendants(Customers.USA, Customers.[State Province], SELF) ON 0 FROM Sa
 SELECT Descendants(Customers.USA, Customers.[City], SELF) ON 0 FROM Sales
 ```
 
-It is very useful to be able to trace cache access patterns, and it is possible to do with Profiler. Below is a screenshot of the Profiler after executing the above three queries: [Image: image](http://www.mosha.com/msolap/images/noprefetch_profiler.png)
+It is very useful to be able to trace cache access patterns, and it is possible to do with Profiler. Below is a screenshot of the Profiler after executing the above three queries: ![](pasumansky2009mdx/noprefetch_profiler.png)
 
 The interesting event to watch here is "Query Subcube" – this event is generated every time FE needs to interact with SE. The TextData column contains the bitmap which represents subcube granularity (remember – FE/SE interface happens through single grain subcube). When the bit is 1 – it means that corresponding attribute has granularity, and when the bit is 0 – it means that corresponding attribute doesn’t have granularity. The order of attributes corresponds to the order of dimensions and attributes inside measure group. In our simple cube – there are only 5 attributes in the order Country, [State Province], City, Customer and Gender. The EventSubclass column tells us whether or not we hit the cache. Now, when we execute
 
@@ -1938,7 +1938,7 @@ SELECT Descendants(Customers.USA, Customers.[City], SELF) ON 0 FROM Sales
 
 Has grain on all three attributes – country, state and city – 11100, and we miss the cache again, because cities cannot be derived from states or country. So total 3 cache misses and 0 cache hits.
 
-However, our original query contained all three levels of the hierarchy, and the query optimizer knows that three SE subcube requests will have to happen to fully satisfy the entire query. Therefore it decides to reorder the requests to take advantage of the cache system. Let’s take a look at Profiler screenshot for this query [Image: image](http://www.mosha.com/msolap/images/prefetch_profiler.png)
+However, our original query contained all three levels of the hierarchy, and the query optimizer knows that three SE subcube requests will have to happen to fully satisfy the entire query. Therefore it decides to reorder the requests to take advantage of the cache system. Let’s take a look at Profiler screenshot for this query ![](pasumansky2009mdx/prefetch_profiler.png)
 
 Here we see cache prefetching in action. First "Query Subcube" don’t go for country granularity, even though USA is the first cell in the query result. Cache Manager inserts request to the country,state,city granularity instead – 11100. This first request misses the cache (the cube was reprocessed to force cache cleanup). Obviously, we need to go to storage at least once. However, all the subsequent requests for 10000 and 11000 are going to benefit, since they can be aggregated from cache of 11100 – and we see that EvenSubcube value for them shows that indeed cache was hit.
 
@@ -1978,7 +1978,7 @@ SELECT [Customer].[Country].[USA] ON 0 from Sales
 
 First, we send it from the Administrator account, such that no security applies to it, and we get the real total for USA, and second time we will send it from the account which is member of the restricted role, and therefore it will have visual total value for USA (i.e. total of WA and CA only). We are still most interested in the Query Subcube event, but to get the information which demonstrates visual totals handling, we will need to use another variant of that event called Query Subcube Verbose. Here is how the picture looks in profiler for it:
 
-[Image: image](http://www.mosha.com/msolap/images/secache_dimsecvt.png)
+![](pasumansky2009mdx/secache_dimsecvt.png)
 
 The information in Query Subcube Verbose event is a superset of what is available in Query Subcube event, but requires more skills to understand. We will limit discussion here only to the forms which are applicable for this discussion. First query (from connection 9) is query by Administrator. The interesting information is from dimension Customer of course. Unlike with Query Subcube event we don’t see bitmap of granularities but rather some symbolic representation of both **slices and granularities.** The string "2 0 0 0 0" shows slices on every attribute. Number 2 is internal **data id** corresponding to USA (in fact when we look into individual attributes later, it translates data ids and shows [Country]:[USA]). Data id is really internal thing, and should not be attributed any special meaning. You can even get data ids of attribute members using MDX function DataId, but this is internal undocumented function, so again, you cannot really rely on it. What is important here is that Country has slice of USA, and all other attributes don’t have neither slice nor granularity. If some attribute had granularity, but not a slice, then it would show as \* instead of 0. For example
 
@@ -2003,7 +2003,7 @@ SELECT [Customer].[Country].[USA] ON 0 FROM
 
 We will see the following in the trace:
 
-[Image: image](http://www.mosha.com/msolap/images/secache_subselectvt.png)
+![](pasumansky2009mdx/secache_subselectvt.png)
 
 I.e. this query also generated slice below granularity subcube "2 – 0 0 0", but this time it was found in cache, because it was previously requested by dimension security visual totals and cached.
 
@@ -2345,7 +2345,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2006/10/08/xaml-based-pivotta
 
 [Some people think](http://cwebbbi.spaces.live.com/blog/cns!7B84B0F2C239489A!841.entry) that "the world doesn't need another OLAP client". I disagree. We are still far away from the intuitive, powerful OLAP client which generates clean and efficient MDX. But it is true that there are [plenty](http://www.mosha.com/msolap/util.htm) of existing clients. What we miss most now are controls embedable in the application, such that developer can just drop this control inside the application, point it to the cube, and don't think about all those tricky UI and MDX issues. For many years, OWC was fitting this role for the thick applications (as opposed to Web apps). OWC had its own set of pluses and minuses, but OWC is [being discontinued](http://blogs.msdn.com/excel/archive/2006/07/17/668544.aspx) now (although OWC11 will be still supported until 2011 and on extended support until 2016). OWC was native Win32 code, implemented as ActiveX control and it used OLEDB for OLAP. It was first developed in 1997, and since then new technologies were born. The major breakthrough in UI technologies is, of course, Avalon, or [Windows Presentation Foundation](http://msdn2.microsoft.com/en-us/netframework/aa663326.aspx) (WPF) as it is officially called. I, therefore, was excited to discover XAML based control called [PivotTable](http://wpf.netfx3.com/files/folders/controls/entry5672.aspx) built with WPF. My Vista machines are in the office, and my laptop is still on Windows XP, but luckily WPF can be installed on Windows XP SP2 by downloading [.NET framework 3.0 RC](http://www.microsoft.com/downloads/details.aspx?familyid=19E21845-F5E3-4387-95FF-66788825C1AF&displaylang=en). I promptly installed it on my machine and downloaded the source code for this [XAML PivotTable control](http://wpf.netfx3.com/files/folders/controls/entry5672.aspx). In order to compile it in VisualStudio I also had to download [Orcas CTP](http://www.microsoft.com/downloads/details.aspx?familyid=935AABF9-D1D0-4FC9-B443-877D8EA6EAB8&displaylang=en) which contains the preview of Visual Designer for WPF (codename [Cider](http://channel9.msdn.com/wiki/default.aspx/Cider.HomePage)). After going through all this hassle I was really looking forward to see how PivotTable control exploited power of WPF. The resulting UI disappointed me somewhat - it is your standard grid with the right pane for metadata. No 3D effects or animations etc. I guess only the gradient shades in the grid were the only indication that it is built with WPF. The MDX generation of this control is pretty bad - for example if you select single measure, it would still put all the measures in the axis, which, especially in the case of Adventure Works, is a big performance hit. But they I browsed through the source code, and realized that this control is just a sample code, which was built by an intern during last summer in Microsoft (the alias of the author is t-tomkm, and "t-" prefix is given to interns in Microsoft). He probably built 10 other samples as well, the intent was not to built the killer OLAP client control, but showcase WPF technologies, and in this case data bindings through ADOMD.NET. Since all the source code is open - hopefully somebody will pick it up and develop into something more real. But even in the current form, it is already usable in some simpler and less demanding applications. [Download it](http://wpf.netfx3.com/files/folders/5672/download.aspx) and judge for yourself. Below is a sample screenshot:
 
-[Image: image](http://www.mosha.com/msolap/images/XAML_PivotTable.png)
+![](pasumansky2009mdx/XAML_PivotTable.png)
 
 ---
 
@@ -2664,7 +2664,7 @@ Now let's analyze the idea behind this approach. It tries to check whether user 
 - It uses expensive runtime-dynamic CASE operator for checks instead of static SCOPE'ing which causes serious performance problems (see the last paragraph [here](#comparing-levels-in-mdx-and-condition-vs-scope-in-cell-calculations))
 - Assuming that Calendar and Fiscal hierarchies share some attributes - which is almost always a case, for example, in AdventureWorks they share month and date attributes - the formula returns wrong results for the beginning of the year for one of them. The reason is, that if Time dimension starts, say from July 2001 (like in AdventureWorks), then the wrong results will happen for first six month of 2002 in Calendar hierarchy, since there is no 'parallel' month to January 2002 through June 2002. And if Time dimension starts from January - then same problem will happen in the Fiscal hierarchy.
 
-[Image: image](http://www.mosha.com/msolap/images/YQMWD.png)
+![](pasumansky2009mdx/YQMWD.png)
 
 In order to demonstrate these concepts, we need slightly more complex attribute relationship then what stock AdventureWorks provides. We need something which is informally known as "diamond shape" relationship. I.e. when the graph of relationships is a generic direct acyclic graph rather then more simple case of a tree. The picture on the right is a classic example of diamond shape. Both Week and Month are related to Date, and they both are relating to Year. Yet, there is no one to many relationship between them. So I had to create new attribute in the AdventureWorks Date dimension. In order to reproduce my results - you need to do the same. Below is the list of steps that I followed:
 
@@ -2686,7 +2686,7 @@ In order to demonstrate these concepts, we need slightly more complex attribute 
 
 Step 9 is very important here - that's what completes the diamond shape of relationship. Step 10, on the other hand, seem to be optional. However, in the current version of Analysis Services, it is extremely important. Without creating the natural hierarchy which follows the newly created attribute relationship, the engine won't always pick up that relationship, and the results would be wrong. The fact that this hierarchy needs to be created almost sounds as a bug, but that is the way it is currently implemented. Hopefully future versions will remove dependency on it.
 
-[Image: image](http://www.mosha.com/msolap/images/DateAttributeRelationships.gif)Now we are ready to attack the ParallelPeriod calculations. For simplicity sake, we will move all the formulas from the utility dimension to the Measures dimension, so our calculations will compute previous year for Internet Sales Amount only. It should be a simple exercise to rewrite the calculations to properly work with utility dimension later (and we will pick [Ship Date] role playing dimension as a Time dimension). First thing we should realize, is that ParallelPeriod function does all of its computations within hierarchy, so in order to get correct results, we will need to feed different hierarchies to it depending on what attribute we are positioned on. However, as mentioned above, we are not going to use runtime checks with IIF, instead we will simply scope on the appropriate attributes. In order to decide which attributes we are going to scope on, we have to clearly understand the attribute relationships within the dimension. Attribute relationships play a critical role in understanding how coordinates change within calculations. I strongly recommend reading the "[Attribute Relationships in Analysis Services](http://www.sqlserveranalysisservices.com/OLAPPapers/AttributeRelationships.htm)" whitepaper by Richard Tkachuk. While it explains the coordinate overwrite rules for the calculation expressions, the very same rules apply everywhere else, including the space defined by the SCOPE statement.
+![](pasumansky2009mdx/DateAttributeRelationships.gif)Now we are ready to attack the ParallelPeriod calculations. For simplicity sake, we will move all the formulas from the utility dimension to the Measures dimension, so our calculations will compute previous year for Internet Sales Amount only. It should be a simple exercise to rewrite the calculations to properly work with utility dimension later (and we will pick [Ship Date] role playing dimension as a Time dimension). First thing we should realize, is that ParallelPeriod function does all of its computations within hierarchy, so in order to get correct results, we will need to feed different hierarchies to it depending on what attribute we are positioned on. However, as mentioned above, we are not going to use runtime checks with IIF, instead we will simply scope on the appropriate attributes. In order to decide which attributes we are going to scope on, we have to clearly understand the attribute relationships within the dimension. Attribute relationships play a critical role in understanding how coordinates change within calculations. I strongly recommend reading the "[Attribute Relationships in Analysis Services](http://www.sqlserveranalysisservices.com/OLAPPapers/AttributeRelationships.htm)" whitepaper by Richard Tkachuk. While it explains the coordinate overwrite rules for the calculation expressions, the very same rules apply everywhere else, including the space defined by the SCOPE statement.
 
 Here is a brief summary of the coordinate overwrite rules:
 
@@ -2776,11 +2776,11 @@ FORMAT_STRING([Measures].[Prior Year Internet Sales Amount]) = 'Currency';
 
 And the task is done ! (This is what Time Intelligence wizard should really generate).
 
-[Image: image](http://www.mosha.com/msolap/images/DateLattice.gif) But now, when it appears that we are done, let's remember that the Date dimension has more attributes, although they don't participate in the user hierarchies. Indeed, we still have all those [Calendar Quarter of Year], [Week of Year], [Calendar Semester of Year], [Day of Month], [Day of Week], [Day of Year] etc. Actually AdventureWorks doesn't have all such possible attributes, and the relationships aren't defined strict, but if it had, then the lattice would've looked something like the picture on the right where the cardinalities of attributes are added for clarity (this diagram is courtesy of Marius Dumitru).
+![](pasumansky2009mdx/DateLattice.gif) But now, when it appears that we are done, let's remember that the Date dimension has more attributes, although they don't participate in the user hierarchies. Indeed, we still have all those [Calendar Quarter of Year], [Week of Year], [Calendar Semester of Year], [Day of Month], [Day of Week], [Day of Year] etc. Actually AdventureWorks doesn't have all such possible attributes, and the relationships aren't defined strict, but if it had, then the lattice would've looked something like the picture on the right where the cardinalities of attributes are added for clarity (this diagram is courtesy of Marius Dumitru).
 
 So far we've been focusing on the natural hierarchies, i.e. the hierarchies which lie on the path of attribute relationships. But let's also investigate what happen with the unnatural hierarchies, i.e. what about attributes which don't have any relationship to the [Calendar Year] attribute. To illustrate this, let's build several such unnatural hierarchies:
 
-[Image: image](http://www.mosha.com/msolap/images/DateUnnaturalHierarchies.png)
+![](pasumansky2009mdx/DateUnnaturalHierarchies.png)
 
 Since we didn't do anything specific to those attributes, the initial reaction could be that our calculation won't work. But let's check it out using the following queries:
 
@@ -3473,7 +3473,7 @@ P.S. If there are other items on the SP2 list which you are particularly interes
 _Published 2006-12-13 18:29 · Tags: ssas_  
 _Original: <http://sqlblog.com/blogs/mosha/archive/2006/12/13/display-folders.aspx> ([archived](https://web.archive.org/web/2010/http://sqlblog.com/blogs/mosha/archive/2006/12/13/display-folders.aspx))_
 
-[Image: image](http://www.mosha.com/msolap/images/display_folders.png)Display Folders is one of those little features of Analysis Services 2005 which get many people excited. While I personally don't share this excitement, I can understand how display folders can make information more accessible by organizing different metadata objects such as hierarchies, KPIs, measures etc into logical structures. So we are going to take a deeper look into how display folders work, and what does it mean when the [client tool](http://www.mosha.com/msolap/util.htm) claims support for display folders.
+![](pasumansky2009mdx/display_folders.png)Display Folders is one of those little features of Analysis Services 2005 which get many people excited. While I personally don't share this excitement, I can understand how display folders can make information more accessible by organizing different metadata objects such as hierarchies, KPIs, measures etc into logical structures. So we are going to take a deeper look into how display folders work, and what does it mean when the [client tool](http://www.mosha.com/msolap/util.htm) claims support for display folders.
 
 Let's start with the following example, showing measures organized into several display folders. There are couple of interesting things to notice about this picture. First, the display folders can have hierarchies. For example, both Net Income and Statistical folders are children of Financial folder (resembling somewhat chart of accounts). Second, perhaps more interesting, the same measure can show up under more than one display folder. For example, YTD Sales show up both under Favorites and under KPIs folder, and Profit appears three times - under Favorites, KPIs and Net Income folders.
 
@@ -4139,7 +4139,7 @@ The best way to understand where the time is spent inside execution of MDX query
 
 At line 21 we added CheckCancelled call, at lines 33 and 44 calls to TraceEvent to track start and finish of populating the cache - writing the number of tuples that went into cache, and at lines 46 and 48 - calls to TraceEvent to track time spent in sorting. The results can be seen in the following screenshot:
 
-[Image: image](http://www.mosha.com/msolap/images/sproc_trace.PNG)
+![](pasumansky2009mdx/sproc_trace.PNG)
 
 The important column here is CurrentTime - it is the one which allows us to calculate how much time was spent where. As expected - all the time was spent getting the data and populating the cache, and sort itself was instantaneous. Tracing is a great way to get insight into execution, but for performance reasons it should be kept out of the inner loops, and perhaps some of it even disabled in the release version.
 
@@ -4636,19 +4636,19 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2007/06/07/katmai-june-ctp-at
 
 As everybody knows by now, the first widely public CTP of Katmai has been [released on Microsoft connect site](https://connect.microsoft.com/SQLServer/content/content.aspx?ContentID=5395). It is accompanied by documentation about what are the new features expected in SQL 2008. But this documentation is a little bit too high level, and also it doesn't tell which piece of the planned functionality is included in the June CTP and which one isn't. I am going to cover one feature for the Analysis Services. Since none of the interesting OLAP engine features and performance improvements are included in this release, I will talk about UI part - specifically about new tab in the dimension editor called "Attribute Relationships". It has been explained many times and on many occasions that attribute relationships are very important both for the performance of the system and for the correctness of the results. Yet, in the Business Intelligence Development Studio (aka BIDS) the UI for defining attribute relationships was not optimal (drag and drop in the tree view), and the visual representation of the relationship lattice was missing. The [BIDSHelper](http://www.codeplex.com/bidshelper) project by Greg Galloway and Darren Gosbell somewhat filled the gap for the visualization in SSAS 2005 with the [Visualize Attribute Lattice](http://www.codeplex.com/bidshelper/Wiki/View.aspx?title=Visualize%20Attribute%20Lattice) addin. In Katmai, SSAS team rightfully decided to give the subject full attention by dedicating special tab in the dimension editor. I decided to test how well this UI can handle less trivial scenarios. As a test case I have chosen simplified version of the Time dimension. The structure that I wanted was the one outlined in my blog about calculations in the Time dimension - on the picture on the below.
 
-[Image: image](http://www.mosha.com/msolap/images/DateLattice.gif)
+![](pasumansky2009mdx/DateLattice.gif)
 
 First, I have built this dimension in SSAS2005, and used BIDSHelper addin to visualize it. The result is shown below:
 
-[Image: image](http://www.mosha.com/msolap/images/bidshelper_date.jpg)
+![](pasumansky2009mdx/bidshelper_date.jpg)
 
 It looks similar to the picture above. The edges between vertices do not have arrows, but the convention is that arrow always points upwards. The biggest problem he is that edges of the graph cross themselves. While it is not always possible, the graph for this dimension is a planar graph. If only the vertex for Year attribute could have moved to the far right side. The code in BIDSHelper doesn't even attempt to do it though, so we are somewhat lucky that there is only one vertex at the wrong place, more lines could've crossed themselves. But otherwise, the picture is pretty clear. Now, let's move the same project to SSAS2008 and open the same dimension in the Attribute Relationship tab.
 
-[Image: image](http://www.mosha.com/msolap/images/ar_katmaictp_date.png)
+![](pasumansky2009mdx/ar_katmaictp_date.png)
 
 We notice few things here. First, the edges still cross themselves, even after pressing 'Auto-Arrange' button. But it is better then with BIDSHelper, because here we only need to swap Year and Quarter of Year attributes. Since this is read/write environment, the boxes representing attributes can be moved around the screen. It was not obvious to me how to do it, because clicking inside the box invoked drag-and-drop functionality. But clicking precisely on the border of the boxes change mouse cursor and switches to the move mode. Next thing to notice is the fact that there is something strange about Day of Month attribute. While all other attributes got their own boxes, this one didn't. It shows inside the box of Day of Quarter attribute. I talked to the lead PM and dev lead for this feature, and they explained the rules of when attribute gets its box and when it doesn't. I thought that the rules were unnecessary complex and definitely not intuitive, since Year and Day of Month are really symmetric with respect to attribute relationships, yet Year got its box and Day of Month didn't. Next thing to notice is that some edges are blue and have a warning sign on them. The warning warns about diamond shape relationships which don't have hierarchies going across such relationships. It is a limitation of SSAS2005, which hopefully will be eliminated in SSAS2008, but so far it is still there. It is really almost a bug, that attribute decoding won't work correctly for the attributes which have more than one incoming relationship unless there are hierarchies across these relationships. It is possible to turn off this warning by going to Project pane, right click on database -> Edit Database -> Warnings -> Dimension Design -> uncheck "Avoid diamond-shape relationships not covered by hierarchies". Not sure why turning off warnings is under Edit database, but there it is. And last thing that I noticed was that the key attribute, which is always a tree of the graph, is positioned at the left upper corner, and the graph grows to right and down. I thought that the BIDSHelper's layout, which is from bottom up, and with root in the middle looked better, but this is probably matter of taste. Anyway, had the root been positioned in the middle of the screen, the graph would've looked more symmetric. After manually moving the shapes, here is how the result looks. If it could do this by default, I would be happy :)
 
-[Image: image](http://www.mosha.com/msolap/images/ar_manual_katmaictp_date.png)
+![](pasumansky2009mdx/ar_manual_katmaictp_date.png)
 
 ---
 
@@ -5210,7 +5210,7 @@ FROM [Adventure Works]
 
 And it's result can be seen in the graph below :
 
-[Image: image](http://www.mosha.com/msolap/images/sma.png)
+![](pasumansky2009mdx/sma.png)
 
 The above formulas for moving average are straightforward. In fact, the BIDS in the Calculation tab, at the left side of the screen has a Templates tab, which contains templates for common calculations. Moving average is among them, and the MDX code in the template is the same as above:
 
@@ -5322,11 +5322,11 @@ And it executes in about 1 second.
 
 Weighted moving average (WMA) is moving average where the values for the previous time periods are multiplied by weight before being summed up. Usually, the more recent time periods get bigger weight. One very common distribution of weights is when they decrease arithmetically, i.e. WMA is computed by the following formula:
 
-[Image: image](http://upload.wikimedia.org/math/8/5/c/85cee6e5c05fb9cf3f1300d5dc5ab0d1.png)
+![](pasumansky2009mdx/85cee6e5c05fb9cf3f1300d5dc5ab0d1.png)
 
 The denominator is a simple arithmetic progression which can be calculated using the following formula:
 
-[Image: image](http://upload.wikimedia.org/math/f/3/1/f3147df7441c3934a59d03c525c69759.png)
+![](pasumansky2009mdx/f3147df7441c3934a59d03c525c69759.png)
 
 How can we implement this formula in MDX ? There are several possible solutions. The most straightforward one is during iteration over the set to check the position inside the set and multiply by the appropriate weight. AS2005 added a new MDX function to get the index of tuple during iteration over the set - CurrentOrdinal. For the 6 month WMA the MDX will look like following:
 
@@ -5398,11 +5398,11 @@ FROM [Adventure Works]
 
 Exponential moving average (EMA) is a special case of WMA, where the weights decrease exponentially. There are few variations on the exact formula, below is one common definition:
 
-[Image: image](http://upload.wikimedia.org/math/3/4/2/3422cc705bde2398c0b1de1e91827c12.png)
+![](pasumansky2009mdx/3422cc705bde2398c0b1de1e91827c12.png)
 
 The parameter "alpha" is called smoothing factor, and it relates to the number of periods to go back in the moving average computation as
 
-[Image: image](http://upload.wikimedia.org/math/0/c/3/0c3be7f0484ec9ee2888b7b2cb901dc1.png)
+![](pasumansky2009mdx/0c3be7f0484ec9ee2888b7b2cb901dc1.png)
 
 Since the above definition is a recursive one, we can write this in MDX using recursion as well:
 
@@ -5421,13 +5421,13 @@ FROM [Adventure Works]
 
 Recursive calculations are not efficient in AS2005, since query optimizer doesn't know how to optimize them. In order to improve performance, the EMA can be rewritten using non-recursive approach. The math works out to the following formula:
 
-[Image: image](http://upload.wikimedia.org/math/0/1/2/012481cfc4b00bbce1ec7b56522dbea1.png)
+![](pasumansky2009mdx/012481cfc4b00bbce1ec7b56522dbea1.png)
 
 I leave the translation of this formula into MDX as an exercise for the reader.
 
 The chart below shows comparison between SMA, WMA and EMA in a graphical way.
 
-[Image: image](http://www.mosha.com/msolap/images/moving_averages.png)
+![](pasumansky2009mdx/moving_averages.png)
 
 ---
 
@@ -5724,41 +5724,41 @@ MDX Studio is very similar to SSMS, but with deeper focus on MDX. It includes co
 
 Below is a screenshot of query execution in MDX Studio. Note, that on the left hand side, some of the useful Perfmon counters are automatically computed as deltas for just this query. Counters can be configured through Tools -> Options -> Perfmon menu.
 
-[Image: image](http://www.mosha.com/msolap/MDXStudio/v0.1/screenshots/MDXQueryExecute.png)
+![](pasumansky2009mdx/MDXQueryExecute.png)
 
 Perhaps most important feature of MDX Studio is behind the "Parse" button. In SSMS, it simply validates that the MDX query is syntactically correct. MDX Studio doesn't support yet parsing of MDX SELECT queries or other MDX commands, but it supports parsing of MDX expressions. Below is sample screenshot of the parse tree for the expression of simple calculated member which computes Reseller Sales Amount for all products containing string "Front" in their names.
 
-[Image: image](http://www.mosha.com/msolap/MDXStudio/v0.1/screenshots/MDXParseTree.png)
+![](pasumansky2009mdx/MDXParseTree.png)
 
 But what is more interesting, the user can now interact with this tree and see how each subexpression evaluates. Let's position the cursor on CurrentMember node under Descendants. We see in the Results pane, that this current member evaluates to Components member. Note the 'Current Context' window on the right hand side, where user can change the coordinates of the current context, thus affecting results of the MDX expression evaluation.
 
-[Image: image](http://www.mosha.com/msolap/MDXStudio/v0.1/screenshots/MDXDebugCurrentMember.png)
+![](pasumansky2009mdx/MDXDebugCurrentMember.png)
 
 Next, let's move cursor on Descendants, and see what it evaluates to. The Results pane now displays the set which is result of applying Descendants to the Components member.
 
-[Image: image](http://www.mosha.com/msolap/MDXStudio/v0.1/screenshots/MDXDebugDescendants.PNG)
+![](pasumansky2009mdx/MDXDebugDescendants.PNG)
 
 Let's make things even more interesting. We are running Filter over this Descendants set which checks boolean expression. Let's see what it evaluates to. MDX Studio understands that the boolean condition needs to be evaluated in the context of iteration over Descendants set, therefore the result looks like below:
 
-[Image: image](http://www.mosha.com/msolap/MDXStudio/v0.1/screenshots/MDXDebugGT.PNG)
+![](pasumansky2009mdx/MDXDebugGT.PNG)
 
 Let's dig in deeper. Why some of the comparisons are true and other false. Now we can look inside boolean expression, and position cursor over VBA!Instr function. Again, MDX Studio is intelligent enough to show how Instr evaluates over the set inside Filter:
 
-[Image: image](http://www.mosha.com/msolap/MDXStudio/v0.1/screenshots/MDXDebugInstr.png)
+![](pasumansky2009mdx/MDXDebugInstr.png)
 
 We could go on and on with this. Once we computed Filter, we now can see how Sum was calculated:
 
-[Image: image](http://www.mosha.com/msolap/MDXStudio/v0.1/screenshots/MDXDebugSum.png)
+![](pasumansky2009mdx/MDXDebugSum.png)
 
 Hopefully this gives an idea what MDX Expression debugger is capable of doing.
 
 Lastly, there is a handy "Coordinates" button, which allows the user to see effect of applying strong hierarchies. Here is a screenshot which shows how August 2003 decodes other attributes:
 
-[Image: image](http://www.mosha.com/msolap/MDXStudio/v0.1/screenshots/MDXCoordAugust.png)
+![](pasumansky2009mdx/MDXCoordAugust.png)
 
 Of course, it is possible to use any MDX expression here as well. So if we will add FirstChild, we will get to the August 1st 2003:
 
-[Image: image](http://www.mosha.com/msolap/MDXStudio/v0.1/screenshots/MDXCoordFirstChild.png)
+![](pasumansky2009mdx/MDXCoordFirstChild.png)
 
 There are plenty of plans for new features (like support for MDX Scripts) and finishing existing features, but at this point I believe there is enough functionality implemented to start sharing it with the community and gathering the feedback. Please let me know what do you think, what do you like and again, especially what you don't like so I can fix it.
 
@@ -6204,7 +6204,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2008/03/28/take-advantage-of-
 
 We usually treat caching system of Analysis Services as a black box, trusting that it will do the "right thing" to optimize the execution. And this is how things should be in the ideal world, caching system should be completely transparent to the end user. However, even though MDX query optimizer and caching system are very sophisticated, they are not perfect. In this article we will see how with very simple MDX rewrites, we can take better advantage of caching, and increase performance of MDX calculations significantly.
 
-[Image: image](http://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Standard_deviation_diagram.svg/350px-Standard_deviation_diagram.svg.png)(In order to follow examples in this article, you will need to use MDX Studio tool)
+![](pasumansky2009mdx/350px-Standard_deviation_diagram.svg.png)(In order to follow examples in this article, you will need to use MDX Studio tool)
 
 As an example we will use very simple statistical analysis of the data, where we would apply "[Three sigma rule](http://en.wikipedia.org/wiki/68-95-99.7_rule)" to find outliers across combination of attributes. It is based on the fact that for data which conforms [normal distribution](http://en.wikipedia.org/wiki/Normal_distribution) almost all of the values (99.7% of them) will lay within 3 standard deviations of the mean. So the values which are farther from the mean by more than 3 standard deviations can be considered outliers. (There are of course more advanced methods to find outliers in the data, but for the purpose of this article this is representative enough).
 
@@ -6796,7 +6796,7 @@ So after the wave of last year consolidations, it is no longer possible to have 
 
 Anyway, the picture below shows how the market share trends looked like until 2006 (source: OLAP Report)
 
-[Image: image](http://www.olapreport.com/images/MarketShareTrend2006.png)
+![](pasumansky2009mdx/MarketShareTrend2006.png)
 
 Calculating the market shares for consolidated companies based on 2006 positions
 
@@ -7392,27 +7392,27 @@ The following screenshots show some (but certainly not all!) of the MDX Studio i
 
 User starts typing new MDX statement
 
-[Image: image](http://www.mosha.com/msolap/images/intellisense_keyword.png)
+[Image not archived: image](http://www.mosha.com/msolap/images/intellisense_keyword.png)
 
 It picks the “SELECT” keyword from the first two letters “se”. User can either keep typing, or hit Space or Enter to do auto-complete this keyword.
 
-[Image: image](http://www.mosha.com/msolap/images/intellisense_function.png)
+[Image not archived: image](http://www.mosha.com/msolap/images/intellisense_function.png)
 
 The auto-completion is aware of the cube metadata when MDX Studio is connected to the server. So when user typed “D”, the auto-completion list featured MDX functions starting with “D”, MDX keywords starting with “D” but also appropriate metadata objects, in this case – dimensions, starting with “D”.
 
-[Image: image](http://www.mosha.com/msolap/images/intellisense_tooltip.png)
+[Image not archived: image](http://www.mosha.com/msolap/images/intellisense_tooltip.png)
 
 Once “Descendants” function is chosen, the tooltip shows what arguments it takes
 
-[Image: image](http://www.mosha.com/msolap/images/intellisense_hierarchies.png)
+[Image not archived: image](http://www.mosha.com/msolap/images/intellisense_hierarchies.png)
 
 The auto-completion list is context-aware, since [Date] is dimension name, it now offers all of the hierarchies of the Date dimension.
 
-[Image: image](http://www.mosha.com/msolap/images/intellisense_property.png)
+[Image not archived: image](http://www.mosha.com/msolap/images/intellisense_property.png)
 
 The auto-completion is also aware of MDX type system. Now it understands that [Date].[Calendar] is hierarchy, therefore it offers MDX methods and properties which can be applied to the hierarchy, as well as levels of this hierarchy.
 
-[Image: image](http://www.mosha.com/msolap/images/intellisense_cubes.png)
+[Image not archived: image](http://www.mosha.com/msolap/images/intellisense_cubes.png)
 
 Intellisense is also location-aware. In this case, the user just typed the “FROM” keyword, so auto-completion list offers list of cubes in the current database which can be used in the FROM clause.
 
@@ -7666,11 +7666,11 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2008/09/07/inspecting-calcula
 
 [MDX Studio](http://www.mosha.com/msolap/mdxstudio.htm) is a universal tool for developing, debugging and analyzing MDX. With [0.4.6 release](http://cid-74f04d1ea28ece4e.skydrive.live.com/browse.aspx/MDXStudio/v0.4.6), there is a new feature in MDX Studio which allows to inspect and analyze dependencies between different calculations. Dependencies are automatically calculated whenever Parse Tree is built, and can be accessed in the dedicated tab. The picture below shows some dependencies from the MDX Script of Adventure Works sample cube (click on image for larger picture).
 
-[Image: image](http://www.mosha.com/msolap/images/AdvWorksCalcDependencies_WEB.PNG) ([link](http://www.mosha.com/msolap/images/AdvWorksCalcDependencies.PNG))
+[Image not archived: image](http://www.mosha.com/msolap/images/AdvWorksCalcDependencies_WEB.PNG) ([link](http://www.mosha.com/msolap/images/AdvWorksCalcDependencies.PNG))
 
 Of course, such a picture could be overwhelming, therefore there is a helper navigational grid on the left side. For every object participating in the dependency graph, it shows number of objects it depends on (either directly or indirectly) and number of objects depending on it (either directly or indirectly). Clicking on object name shows all the dependencies of that object, whereas clicking on number shows only outgoing or incoming dependencies accordingly. For example, we now can quickly find out which object most of other objects depend on. In Adventure Works example, these are measures Reseller Sales Amount and Sales Amount with 6 dependencies each. Internet Sales Amount follows closely with 5 dependencies.
 
-[Image: image](http://www.mosha.com/msolap/images/ResselerSalesAmountDependencies.PNG)
+[Image not archived: image](http://www.mosha.com/msolap/images/ResselerSalesAmountDependencies.PNG)
 
 To some degree, Adventure Works is not very interesting example to work with. Every object there either depends on others, or others depend on it, but never both. I.e. one of the numbers in either Out or In columns is always zero. This doesn’t make very complicated graphs, just one level of indirection. But MDX Studio is capable of following arbitrary number of dependencies computing transitive closure on either outgoing or incoming edges.
 
@@ -7699,7 +7699,7 @@ CREATE [Measures].[Previos Period Gross Profit] =
 
 And here is how the full graph of dependencies for Internet Gross Profit will look like (it has 4 dependant and 2 depending objects)
 
-[Image: image](http://www.mosha.com/msolap/images/ChainCalcDependencies.PNG)
+[Image not archived: image](http://www.mosha.com/msolap/images/ChainCalcDependencies.PNG)
 
 The earliest build of MDX Studio which supports this functionality can be downloaded from here:
 
@@ -7811,7 +7811,7 @@ FROM [Adventure Works];
 
 If we profile it in MDX Studio we will get the following trace:
 
-[Image: image](http://www.mosha.com/msolap/images/mdxstudio_profile_hiertrace.png)
+[Image not archived: image](http://www.mosha.com/msolap/images/mdxstudio_profile_hiertrace.png)
 
 We see in this picture that the query execution consisted of two major steps – NON EMPTY and serialization of results. NON EMPTY took 14.6% of the time, and serialization of results took 85.34% of the time. Within NON EMPTY, there were 8 subcube events, 6 of them coming from cache and 2 requiring query to partitions, and querying of 4 partitions in Reseller Sales measure group took 17.02% of NON EMPTY and 2.5% of the total time, and the same for the Internet Sales measure group (not surprisingly, these numbers are in agreement with perfmon counters reported on the left).
 
@@ -7874,7 +7874,7 @@ FROM [Adventure Works];
 
 Of course, seasoned MDX practitioner will immediately see the problem with the above query, but for someone less experienced, the problem might not be particularly obvious. Let’s profile this query and look at the hierarchical trace:
 
-[Image: image](http://www.mosha.com/msolap/images/mdxstudio_profile_topcount.png)
+[Image not archived: image](http://www.mosha.com/msolap/images/mdxstudio_profile_topcount.png)
 
 Now it is obvious to anybody looking at this picture, that there is something wrong here. We would expect to see querying the Internet_Sales_200X partitions, since we wanted to see products by sales, but why there is querying of Reseller_Sales_200X partitions, we didn’t ask anything in the query about Reseller Sales. Since these Reseller_Sales partitions show up under “Calculate axes” group of events, we know that there is something wrong with MDX defining the axes. Indeed, the expression
 
@@ -8057,7 +8057,7 @@ _Original: <http://sqlblog.com/blogs/mosha/archive/2008/10/11/screencast-of-mdx-
 
 During MS BI Conference 2008 I had a presentation called “Got MDX problems ? MDX Studio to the rescue !”. Given how the theme of self-service BI has been in the center of the conference, I decided to apply some self-service BI to analyze the performance of the presentation. The conference website provided all the evaluation data through Excel Services running in Sharepoint, but as a true self-service power user, I immediately exported all the data to Excel to do all the analysis on my machine. Fortunately, even with 3000 participants, 120 sessions and 8 questions in each evaluation form – the total number of rows was well within today’s Excel abilities to handle, so I didn’t need to install Gemini to deal with millions of rows yet. The overall score was 3.94 (out of 5), barely above median at 3.87. By this overall score my session ranked at mediocre 50 out of 120. Slicing data by individual question, and comparing it to the rest of the sessions, I got some insights. The good news were that I did really well in what I considered the most important question in the evaluation: “How applicable/relevant was the content of this session to the requirements of your job”. Here, my session ranked 10th with score of 4.45. It scored even better in the “How knowledgeable was the speaker on the subject” – rank 9 with score of 4.68. But what pulled the total numbers down was “How effective was the speaker in presenting the information”. Here I ranked 86th with score of 3.64, below both median and average.
 
-[Image: image](http://www.mosha.com/msolap/images/ct16_evaluations.png)
+[Image not archived: image](http://www.mosha.com/msolap/images/ct16_evaluations.png)
 
 |  | Overall | Speaker was knowledgeable | Content applicable to the job | Speaker presented effectively |
 |---|---|---|---|---|

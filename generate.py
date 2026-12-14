@@ -149,6 +149,7 @@
 # private files are never served.
 #
 import datetime
+import filecmp
 import html
 import html.parser
 import json
@@ -3047,12 +3048,15 @@ def write_index(recs):
 # Sources: a work we keep as Markdown, such as a blog, is
 # src/<id>.md, and is served as site/cache/<id>.html, which
 # write_sources renders from it. Unlike the PDFs, the sources are in
-# git. The renderer handles the subset of Markdown that the sources
-# use: ATX headings, paragraphs, hard line breaks, fenced code, block
-# quotes, lists, tables, rules, links, autolinks, code spans, bold
-# (**x**), italics (_x_, or *x* inside a word), strikethrough (~~x~~),
-# <sub>, <sup> and <br>, and backslash escapes.
-# Headings get GitHub-style ids, so that "[x](#some-heading)" works.
+# git. A source's other files, such as images, are in src/<id>/, and
+# write_sources copies them to site/cache/<id>/, so that the same
+# relative links, such as "![x](<id>/x.png)", work in both places.
+# The renderer handles the subset of Markdown that the sources use:
+# ATX headings, paragraphs, hard line breaks, fenced code, block
+# quotes, lists, tables, rules, links, images, autolinks, code spans,
+# bold (**x**), italics (_x_, or *x* inside a word), strikethrough
+# (~~x~~), <sub>, <sup> and <br>, and backslash escapes. Headings get
+# GitHub-style ids, so that "[x](#some-heading)" works.
 
 
 def source_ids():
@@ -3067,8 +3071,9 @@ def source_ids():
 
 
 def write_sources(recs):
-    """Renders src/<id>.md to site/cache/<id>.html for each record
-    whose file is html and that has a source."""
+    """Renders src/<id>.md to site/cache/<id>.html, and copies the
+    files in src/<id>/ to site/cache/<id>/, for each record whose file
+    is html and that has a source."""
     for i in source_ids():
         r = next((r for r in recs if r['id'] == i), None)
         if r is None or r.get('file') != 'html':
@@ -3087,6 +3092,41 @@ def write_sources(recs):
             with open(path, 'w', encoding='utf-8') as f:
                 f.write(page)
             print(f'Wrote site/cache/{i}.html')
+        copy_source_files(i)
+
+
+def rename_source(old, new):
+    """Renames src/<old>.md, src/<old>.orig.md and src/<old>/, and the
+    links in the Markdown to files in src/<old>/."""
+    for ext in ['', '.md', '.orig.md']:
+        path = os.path.join(SRC, old + ext)
+        if not os.path.exists(path):
+            continue
+        os.rename(path, os.path.join(SRC, new + ext))
+        if ext:
+            path = os.path.join(SRC, new + ext)
+            with open(path, encoding='utf-8') as f:
+                text = f.read()
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(text.replace(f']({old}/', f']({new}/'))
+
+
+def copy_source_files(i):
+    """Copies the files in src/<i>/ to site/cache/<i>/, if they differ."""
+    src = os.path.join(SRC, i)
+    if not os.path.isdir(src):
+        return
+    dest = os.path.join(CACHE, i)
+    os.makedirs(dest, exist_ok=True)
+    n = 0
+    for name in sorted(os.listdir(src)):
+        a, b = os.path.join(src, name), os.path.join(dest, name)
+        if os.path.isfile(a) and not (os.path.exists(b)
+                                      and filecmp.cmp(a, b, shallow=False)):
+            shutil.copyfile(a, b)
+            n += 1
+    if n:
+        print(f'Copied {n} files to site/cache/{i}/')
 
 
 def heading_anchor(text):
@@ -3114,6 +3154,7 @@ def markdown_page(text, title):
             'table { border-collapse: collapse; }\n'
             'th, td { border: 1px solid #ccc; padding: 0.2em 0.5em; }\n'
             'hr { margin: 2.5em 0; }\n'
+            'img { max-width: 100%; }\n'
             '</style>\n</head>\n<body>\n'
             f'{body}</body>\n</html>\n')
 
@@ -3255,8 +3296,8 @@ class MarkdownRenderer:
                 + ''.join(tr(r, 'td') for r in rows) + '</table>\n')
 
     def inline(self, text):
-        """Renders inline Markdown: code spans, links, autolinks,
-        escapes, bold, italics and hard breaks."""
+        """Renders inline Markdown: code spans, images, links,
+        autolinks, escapes, bold, italics and hard breaks."""
         saved = []
 
         def save(s):
@@ -3294,6 +3335,11 @@ class MarkdownRenderer:
                 u = html.escape(m.group(1))
                 out.append(save(f'<a href="{u}">{u}</a>'))
                 i += m.end()
+            elif (c == '!' and text[i + 1:i + 2] == '['
+                    and (link := self.link(text, i + 1))):
+                alt, url, i = link
+                out.append(save(f'<img src="{html.escape(url)}" '
+                                f'alt="{html.escape(alt)}">'))
             elif c == '[' and (link := self.link(text, i)):
                 label, url, i = link
                 out.append(save(f'<a href="{html.escape(url)}">'
@@ -3590,9 +3636,7 @@ def main(args):
             die([f'site/cache/{file_name(r)} already exists'])
         if os.path.exists(old_path):
             os.rename(old_path, new_path)
-        old_source = os.path.join(SRC, f'{old}.md')
-        if os.path.exists(old_source):
-            os.rename(old_source, os.path.join(SRC, f'{new}.md'))
+        rename_source(old, new)
         save(records)
         print(f'Renamed {old} to {new}')
     elif args and args[0] == '--give-up' and len(args) in (2, 3):
