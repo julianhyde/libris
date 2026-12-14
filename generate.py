@@ -102,8 +102,8 @@
 #                    Absent: we have it, site/cache/<id>.pdf. An
 #                    extension other than "pdf", such as "html" or
 #                    "ps.gz": we have it, site/cache/<id>.<extension>.
-#                    "html" with a text, text/<id>.md: we render the
-#                    text to site/cache/<id>.html.
+#                    "html" with a source, src/<id>.md: we render
+#                    the source to site/cache/<id>.html.
 #                    "wanted": we do not have it yet. "unavailable":
 #                    we have given up on it.
 #   fileNote         str, optional, only if "file" is "wanted" or
@@ -138,9 +138,10 @@
 # --attach or --fetch resolves one; --give-up retires it as
 # "unavailable".
 #
-# Texts: a work we keep as Markdown is text/<id>.md, which is in git
-# but not served, and is not under this project's license. Writing the
-# page renders each text to site/cache/<id>.html; see write_texts.
+# Sources: a work we keep as Markdown is src/<id>.md, which is in
+# git but not served, and is not under this project's license. Writing
+# the page renders each source to site/cache/<id>.html; see
+# write_sources.
 #
 # Only site/ is served (on marmite, by Tomcat). It holds index.html,
 # which is in git, and cache/, the PDFs, which is not. Nothing else
@@ -2571,7 +2572,7 @@ DIR = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(DIR, 'site')
 CACHE = os.path.join(SITE, 'cache')
 # Works kept as Markdown, rendered to site/cache/<id>.html.
-TEXT = os.path.join(DIR, 'text')
+SRC = os.path.join(DIR, 'src')
 INDEX = os.path.join(SITE, 'index.html')
 # The only entries allowed in site/.
 SITE_ENTRIES = {'index.html', 'cache'}
@@ -2581,10 +2582,10 @@ BEGIN_RECORDS = '# BEGIN RECORDS\n'
 END_RECORDS = '# END RECORDS\n'
 # Committed files that need no license header: legal texts, a file
 # with no comment syntax, a generated page, Claude Code skills, which
-# must begin with their front matter, and texts, which are their
+# must begin with their front matter, and sources, which are their
 # authors' work and not under our license.
 LICENSE_EXEMPT = ['LICENSE', 'NOTICE', '.gitignore', 'site/index.html']
-LICENSE_EXEMPT_DIRS = ['.claude/', 'text/']
+LICENSE_EXEMPT_DIRS = ['.claude/', 'src/']
 LICENSE_TEXT = 'Licensed under the Apache License, Version 2.0'
 # Commits must not credit Claude as a co-author. --repo checks this
 # many of the most recent commits.
@@ -3040,40 +3041,41 @@ def describe(r):
 def write_index(recs):
     with open(INDEX, 'w', encoding='utf-8') as f:
         f.write(render(recs))
-    write_texts(recs)
+    write_sources(recs)
 
 
-# Texts: a work we keep as Markdown, such as a blog, is text/<id>.md,
-# and is served as site/cache/<id>.html, which write_texts renders from
-# it. Like the PDFs, the texts are not in git. The renderer handles
-# the subset of Markdown that the texts use: ATX headings, paragraphs,
-# hard line breaks, fenced code, block quotes, lists, tables, rules,
-# links, autolinks, code spans, bold (**x**), italics (_x_, or *x*
-# inside a word), strikethrough (~~x~~), <sub>, <sup> and <br>, and
-# backslash escapes.
+# Sources: a work we keep as Markdown, such as a blog, is
+# src/<id>.md, and is served as site/cache/<id>.html, which
+# write_sources renders from it. Unlike the PDFs, the sources are in
+# git. The renderer handles the subset of Markdown that the sources
+# use: ATX headings, paragraphs, hard line breaks, fenced code, block
+# quotes, lists, tables, rules, links, autolinks, code spans, bold
+# (**x**), italics (_x_, or *x* inside a word), strikethrough (~~x~~),
+# <sub>, <sup> and <br>, and backslash escapes.
 # Headings get GitHub-style ids, so that "[x](#some-heading)" works.
 
 
-def text_ids():
-    """The ids of the texts in text/. A variant of a text, such as
-    text/<id>.orig.md, the faithful copy that text/<id>.md corrects, is
-    not rendered."""
-    if not os.path.isdir(TEXT):
+def source_ids():
+    """The ids of the sources in src/. A variant of a source, such
+    as src/<id>.orig.md, the faithful copy that src/<id>.md
+    corrects, is not rendered, nor is src/README.md."""
+    if not os.path.isdir(SRC):
         return []
-    return sorted(f[:-3] for f in os.listdir(TEXT)
-                  if f.endswith('.md') and '.' not in f[:-3])
+    return sorted(f[:-3] for f in os.listdir(SRC)
+                  if f.endswith('.md') and '.' not in f[:-3]
+                  and f != 'README.md')
 
 
-def write_texts(recs):
-    """Renders text/<id>.md to site/cache/<id>.html for each record
-    whose file is html and that has a text."""
-    for i in text_ids():
+def write_sources(recs):
+    """Renders src/<id>.md to site/cache/<id>.html for each record
+    whose file is html and that has a source."""
+    for i in source_ids():
         r = next((r for r in recs if r['id'] == i), None)
         if r is None or r.get('file') != 'html':
-            print(f'warning: text/{i}.md has no record with "file": '
+            print(f'warning: src/{i}.md has no record with "file": '
                   f'"html"; not rendering it', file=sys.stderr)
             continue
-        with open(os.path.join(TEXT, f'{i}.md'), encoding='utf-8') as f:
+        with open(os.path.join(SRC, f'{i}.md'), encoding='utf-8') as f:
             page = markdown_page(f.read(), r['title'])
         os.makedirs(CACHE, exist_ok=True)
         path = os.path.join(CACHE, f'{i}.html')
@@ -3588,9 +3590,9 @@ def main(args):
             die([f'site/cache/{file_name(r)} already exists'])
         if os.path.exists(old_path):
             os.rename(old_path, new_path)
-        old_text = os.path.join(TEXT, f'{old}.md')
-        if os.path.exists(old_text):
-            os.rename(old_text, os.path.join(TEXT, f'{new}.md'))
+        old_source = os.path.join(SRC, f'{old}.md')
+        if os.path.exists(old_source):
+            os.rename(old_source, os.path.join(SRC, f'{new}.md'))
         save(records)
         print(f'Renamed {old} to {new}')
     elif args and args[0] == '--give-up' and len(args) in (2, 3):

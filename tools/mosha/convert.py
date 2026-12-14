@@ -20,7 +20,7 @@ Markdown file.
 Usage: convert.py [--fix] RAW_DIR OUT_MD
 
 This converter lives only on the 'mosha' branch; main has its output,
-text/pasumansky2009mdx.md and text/pasumansky2009mdx.orig.md.
+src/pasumansky2009mdx.md and src/pasumansky2009mdx.orig.md.
 
 RAW_DIR holds one archived page per post, named YYYY_MM_DD_slug.aspx.
 To fetch them, list the post URLs with the Wayback Machine's CDX API,

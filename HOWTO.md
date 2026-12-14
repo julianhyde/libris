@@ -24,8 +24,8 @@ the reference for the record fields and command-line options.
 | Path | What it is | In git? | Served? |
 | --- | --- | --- | --- |
 | `site/index.html` | The generated page | yes | yes |
-| `site/cache/` | The PDFs, named `<id>.pdf`, and pages rendered from texts | **no** | yes |
-| `text/` | Texts: works kept as Markdown, named `<id>.md` | yes | no |
+| `site/cache/` | The PDFs, named `<id>.pdf`, and pages rendered from sources | **no** | yes |
+| `src/` | Sources: works kept as Markdown, named `<id>.md` | yes | no |
 | `generate.py` | The database (the `records` list) and the page generator | yes | no |
 | `.claude/skills/add-paper/` | Claude skill that adds a paper | yes | no |
 | `hooks/pre-commit` | Runs `./generate.py --check` | yes | no |
@@ -43,30 +43,30 @@ The PDFs are not in git because most of them are copyrighted by
 their publishers. Each record keeps an `externalUrl` saying where the
 paper came from.
 
-## Texts
+## Sources
 
 Some works are not papers with a PDF but text that we keep as
 Markdown, such as a blog recovered from the Wayback Machine
-(`pasumansky2009mdx`). The text is `text/<id>.md`, and its record has
-`"file": "html"`. Whenever `./generate.py` writes the page, it also
-renders each text to `site/cache/<id>.html`, a standalone page, because
+(`pasumansky2009mdx`). The source is `src/<id>.md`, and its record
+has `"file": "html"`. Whenever `./generate.py` writes the page, it also
+renders each source to `site/cache/<id>.html`, a standalone page, because
 the web server does not serve Markdown. Edit the `.md`, never the
 `.html`.
 
-A text may also have a faithful copy, `text/<id>.orig.md`, that
-reproduces its source exactly, mistakes and all; `text/<id>.md` is
+A source may also have a faithful copy, `src/<id>.orig.md`, that
+reproduces the original exactly, mistakes and all; `src/<id>.md` is
 then that copy with the mistakes corrected, and is what is rendered.
-`diff text/<id>.orig.md text/<id>.md` shows the corrections. For
+`diff src/<id>.orig.md src/<id>.md` shows the corrections. For
 `pasumansky2009mdx`, they join code that the blog's formatter split
 into one block per line, and remove the formatter's stylesheet and
 "Copy Code" labels, which the blog showed as text.
 
-Unlike the PDFs, the texts are in git. They are still their authors'
+Unlike the PDFs, the sources are in git. They are still their authors'
 work, not covered by this project's license, so they need no license
 header.
 
-The renderer, in `generate.py`, handles only the Markdown that texts
-use: headings (which get GitHub-style ids, so links such as
+The renderer, in `generate.py`, handles only the Markdown that
+sources use: headings (which get GitHub-style ids, so links such as
 `[x](#some-heading)` work), paragraphs, hard line breaks, fenced code,
 block quotes, lists, tables, rules, links, code spans, `**bold**`,
 `_italics_` (`*italics*` inside a word), `~~strikethrough~~`, `<sub>`,
@@ -196,7 +196,7 @@ the working tree, so what it passes is what is committed.
   debris (`__pycache__`, `*.pyc`, `*.part`, `*~`);
 * that every committed file has a license header, except `LICENSE`,
   `NOTICE`, `.gitignore`, the generated page, the Claude skills and
-  the texts;
+  the sources;
 * that none of the last 10 commits has a `Co-Authored-By: Claude`
   line;
 * `generate.py` with pyflakes and pycodestyle. Long lines are allowed
